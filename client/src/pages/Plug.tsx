@@ -12,7 +12,7 @@ function Plug() {
 
     useEffect(() => {
         document.title = `Extrapolation | Grade ${grade} Plug`
-        // fetch uploads below
+        // fetch uploads below (obvious comments ahh)
         setLoading(true)
         fetchUploads(grade).then(u => {
             console.log("Data: ", u?.data)

@@ -7,9 +7,10 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "nodemon server.js",
     "prod": "node server.js",
-    "migration:generate": "f() { pnpm typeorm migration:generate -d ./data-source.js \"./migrations/$2\"; }; f",
-    "migration:run": "pnpm typeorm migration:run",
-    "migration:revert": "pnpm typeorm migration:revert"
+    "migration:generate": "typeorm migration:generate ./migrations/AutoMigration -d ./data-source.js",
+    "migration:run": "typeorm migration:run -d ./data-source.js",
+    "migration:revert": "typeorm migration:revert -d ./data-source.js",
+    "migration:create": "typeorm migration:create ./migrations/NewMigration"
   },
   "keywords": [],
   "author": "Devman",
