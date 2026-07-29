@@ -11,11 +11,11 @@ export default new EntitySchema({
       generated: true
     },
     createdAt: {
-      type: 'datetime',
+      type: Date,
       createDate: true
     },
     updatedAt: {
-      type: 'datetime',
+      type: Date,
       updateDate: true
     },
     title: {
