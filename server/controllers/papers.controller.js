@@ -190,6 +190,7 @@ export const deletePaper = async (req, res) => {
 }
 
 export const searchPaper = async (req, res) => {
+  console.log("Request query: ", req.query)
   const query = req.query.query ?? "";
 
   try {

@@ -1,4 +1,4 @@
-import { userRepo } from '../data-source.js'
+import { paperRepo, userRepo } from '../data-source.js'
 import { deleteFile, getFileUrl } from '../config/helpers.js'
 
 export const users = async(req, res) => {
@@ -17,9 +17,10 @@ export const user = async(req, res) => {
 
   try {
     const oneUser = await userRepo.findOne({where: { id: +userId}, relations: { papers: true }})
+    const uploads = await paperRepo.find({ where: {user: {id: userId}}, relations: {documents: true, user: true} })
     if (!oneUser) return res.status(404).json({ success: false, message: `User of id ${userId} does not exist` })
 
-    return res.status(200).json({success: true, message: 'User fetched successfully!', user: oneUser  })
+    return res.status(200).json({success: true, message: 'User fetched successfully!', user: oneUser, uploads: uploads?uploads.reverse() : uploads  })
   } catch (err) {
     console.error(err)
     res.status(500).json({ success: false, message: err.message })
