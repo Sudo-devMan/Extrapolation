@@ -1,29 +1,79 @@
-import React, { useState, useRef } from 'react';
-import { ChevronLeft, ChevronRight, FileText, ExternalLink, Trash2, Save, Loader2, AlertCircle } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { ChevronLeft, ChevronRight, FileText, ExternalLink, Trash2, Save, Loader2, AlertCircle, Plus } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import type { Upload } from '../../config/types';
 import api from '../../config/api';
 
-interface EditProps {
-    upload: Upload;
-    onSaveSuccess?: (updatedUpload: any) => void; // Optional callback to update parent state/UI on success
-    onCancel?: () => void;
-}
-
-const Edit: React.FC<EditProps> = ({ upload, onSaveSuccess, onCancel }) => {
+const Edit: React.FC = () => {
+    const { id } = useParams<{ id: string }>();
+    const navigate = useNavigate();
     const { user } = useAuth();
     const sliderRef = useRef<HTMLDivElement>(null);
 
-    const [title, setTitle] = useState(upload.title);
-    const [grade, setGrade] = useState(upload.grade);
+    const [upload, setUpload] = useState<Upload | null>(null);
+    const [title, setTitle] = useState('');
+    const [grade, setGrade] = useState('');
+    const [math, setMath] = useState('');
+    const [documents, setDocuments] = useState<any[]>([]);
+    const [newFiles, setNewFiles] = useState<File[]>([]);
 
-    const [documents, setDocuments] = useState(upload.documents || []);
-
+    const [isLoading, setIsLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
-    const [deletingFiles, setDeletingFiles] = useState<Record<string, boolean>>({});
+    const [deletedDocUrls, setDeletedDocUrls] = useState<string[]>([]);
+
+    useEffect(() => {
+        const fetchUpload = async () => {
+            setIsLoading(true);
+            try {
+                const response = await api.get(`/papers/${id}`);
+                const data = response.data.upload || response.data;
+                setUpload(data);
+                setTitle(data.title || '');
+                setGrade(data.grade || '');
+                setMath(data.math || '');
+                setDocuments(data.documents || []);
+            } catch (err: any) {
+                console.error("Failed to fetch upload:", err);
+                setErrorMsg("Failed to load upload details.");
+            } finally {
+                setIsLoading(false);
+            }
+        };
+
+        if (id) {
+            fetchUpload();
+        }
+    }, [id]);
+
+    if (isLoading) {
+        return (
+            <div className="flex justify-center items-center h-64">
+                <Loader2 size={32} className="animate-spin text-black" />
+            </div>
+        );
+    }
+
+    if (!upload) {
+        return (
+            <div className="border border-red-300 p-6 text-center text-red-600 bg-red-50 flex items-center justify-center gap-2 m-4">
+                <AlertCircle size={20} />
+                <span className="font-bold">Not Found:</span> The requested upload does not exist.
+            </div>
+        );
+    }
 
     const isOwner = user?.id === upload.user?.id;
+
+    if (!isOwner) {
+        return (
+            <div className="border border-red-300 p-6 text-center text-red-600 bg-red-50 flex items-center justify-center gap-2 m-4">
+                <AlertCircle size={20} />
+                <span className="font-bold">Access Denied:</span> You do not have permission to edit this upload.
+            </div>
+        );
+    }
 
     const getFileInfo = (url: string) => {
         const decodedUrl = decodeURIComponent(url);
@@ -44,36 +94,50 @@ const Edit: React.FC<EditProps> = ({ upload, onSaveSuccess, onCancel }) => {
         }
     };
 
-    const handleDeleteFile = (docId: string) => {
-        setDeletingFiles(prev => ({ ...prev, [docId]: true }));
+    const handleDeleteExistingFile = (url: string) => {
+        setDeletedDocUrls(prev => [...prev, url]);
+        setDocuments(prev => prev.filter(doc => doc.url !== url));
+    };
 
-        setTimeout(() => {
-            setDocuments(prev => prev.filter(doc => doc.id !== +docId));
-            setDeletingFiles(prev => ({ ...prev, [docId]: false }));
-        }, 150);
+    const handleNewFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (e.target.files) {
+            const filesArray = Array.from(e.target.files);
+            setNewFiles(prev => [...prev, ...filesArray]);
+        }
+    };
+
+    const handleRemoveNewFile = (index: number) => {
+        setNewFiles(prev => prev.filter((_, i) => i !== index));
     };
 
     const handleFormSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!isOwner || isSaving) return;
+        if (isSaving) return;
 
         setIsSaving(true);
         setErrorMsg(null);
 
         try {
-            const remainingDocIds = documents.map(doc => String(doc.id));
+            const formData = new FormData();
+            formData.append('title', title);
+            formData.append('grade', grade);
+            formData.append('math', math);
 
-            // Integrating the Axios instance using the /papers/:id endpoint
-            const response = await api.put(`/papers/${upload.id}`, {
-                title,
-                grade,
-                remainingDocIds
+            deletedDocUrls.forEach(url => {
+                formData.append('toDelete', url);
             });
 
-            // Trigger success callback if provided
-            if (onSaveSuccess) {
-                onSaveSuccess(response.data);
-            }
+            newFiles.forEach(file => {
+                formData.append('documents', file);
+            });
+
+            await api.put(`/papers/${upload.id}`, formData, {
+                headers: {
+                    'Content-Type': 'multipart/form-data',
+                },
+            });
+
+            navigate(`/upload/detail/${upload.id}`);
         } catch (error: any) {
             console.error("Failed to update upload:", error);
             setErrorMsg(error.response?.data?.message || "Failed to update the upload. Please try again.");
@@ -82,17 +146,8 @@ const Edit: React.FC<EditProps> = ({ upload, onSaveSuccess, onCancel }) => {
         }
     };
 
-    if (!isOwner) {
-        return (
-            <div className="border border-red-300 p-6 text-center text-red-600 bg-red-50 flex items-center justify-center gap-2 m-2">
-                <AlertCircle size={20} />
-                <span className="font-bold">Access Denied:</span> You do not have permission to edit this upload.
-            </div>
-        );
-    }
-
     return (
-        <form onSubmit={handleFormSubmit} className="w-full m-2 border border-gray-200 p-4 text-gray-900 font-sans bg-white">
+        <form onSubmit={handleFormSubmit} className="max-w-4xl mx-auto m-4 border border-slate-600 p-4 text-gray-900 font-sans">
 
             {errorMsg && (
                 <div className="border border-red-300 p-3 mb-4 text-sm text-red-600 bg-red-50 flex items-center gap-2">
@@ -101,9 +156,9 @@ const Edit: React.FC<EditProps> = ({ upload, onSaveSuccess, onCancel }) => {
                 </div>
             )}
 
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 pb-4 border-b border-gray-200">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 pb-4 border-b border-slate-600">
                 <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 border border-gray-300 bg-gray-100 flex items-center justify-center shrink-0 overflow-hidden">
+                    <div className="w-10 h-10 border border-slate-600 bg-gray-100 flex items-center justify-center shrink-0 overflow-hidden">
                         {upload.user?.profilePicture ? (
                             <img
                                 src={upload.user.profilePicture}
@@ -117,26 +172,24 @@ const Edit: React.FC<EditProps> = ({ upload, onSaveSuccess, onCancel }) => {
                         )}
                     </div>
                     <div>
-                        <span className="text-xs uppercase font-bold text-gray-400 tracking-wider block">Editing Upload Mode</span>
+                        <span className="text-xs uppercase font-bold text-gray-500 tracking-wider block">Edit Upload</span>
                         <span className="text-xs text-gray-500">by <strong className="text-gray-700">{upload.user?.username || 'Anonymous'}</strong></span>
                     </div>
                 </div>
 
                 <div className="flex items-center gap-2 w-full sm:w-auto">
-                    {onCancel && (
-                        <button
-                            type="button"
-                            onClick={onCancel}
-                            disabled={isSaving}
-                            className="px-4 py-2 text-sm font-semibold border border-gray-300 hover:bg-gray-50 uppercase tracking-tight disabled:opacity-50"
-                        >
-                            Cancel
-                        </button>
-                    )}
+                    <button
+                        type="button"
+                        onClick={() => navigate(-1)}
+                        disabled={isSaving}
+                        className="px-4 py-2 text-sm font-semibold border border-slate-600 hover:bg-gray-50 uppercase tracking-tight disabled:opacity-50"
+                    >
+                        Cancel
+                    </button>
                     <button
                         type="submit"
                         disabled={isSaving}
-                        className={`flex items-center gap-2 text-white px-4 py-2 text-sm font-semibold transition-colors uppercase tracking-tight ${isSaving ? 'bg-gray-400 cursor-not-allowed' : 'bg-black hover:bg-gray-800'
+                        className={`flex items-center gap-2 text-white px-4 py-2 text-sm font-semibold transition-colors uppercase tracking-tight ${isSaving ? 'bg-gray-400 cursor-not-allowed' : 'bg-green-600 hover:bg-green-700'
                             }`}
                     >
                         {isSaving ? (
@@ -163,37 +216,62 @@ const Edit: React.FC<EditProps> = ({ upload, onSaveSuccess, onCancel }) => {
                         onChange={(e) => setTitle(e.target.value)}
                         required
                         disabled={isSaving}
-                        className="w-full border border-gray-300 p-2 text-sm focus:outline-none focus:border-black transition-colors"
+                        className="w-full border border-slate-600 p-2 text-sm focus:outline-none focus:border-black transition-colors"
                         placeholder="Enter dynamic title..."
                     />
                 </div>
                 <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-1">Grade / Level</label>
-                    <input
-                        type="text"
-                        value={grade}
-                        onChange={(e) => setGrade(e.target.value)}
-                        required
-                        disabled={isSaving}
-                        className="w-full border border-gray-300 p-2 text-sm focus:outline-none focus:border-black transition-colors"
-                        placeholder="e.g. Grade 12, A-Level"
-                    />
+                    <label className="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-1">Grade</label>
+                    <select disabled={isSaving} required value={grade} onChange={(e) => setGrade(e.target.value)} name="grade" className="w-full border border-slate-600 p-2 text-sm focus:outline-none focus:border-black transition-colors">
+                        <option value="Grade 8">Grade 8</option>
+                        <option value="Grade 9">Grade 9</option>
+                        <option value="Grade 10">Grade 10</option>
+                        <option value="Grade 11">Grade 11</option>
+                        <option value="Grade 12">Grade 12</option>
+                    </select>
                 </div>
             </div>
 
-            <div className="mb-2">
-                <label className="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-2">Manage Attached Documents ({documents.length})</label>
+            <div className="mb-6">
+                <label className="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-1">Math Type</label>
+                <select 
+                    name="math"
+                    value={math}
+                    onChange={(e) => setMath(e.target.value)}
+                    disabled={isSaving}
+                    className="w-full border border-slate-600 p-2 text-sm focus:outline-none focus:border-black transition-colors">
+                    <option value="Pure">Pure Math</option>
+                    <option value="Lit">Math Lit</option>
+                </select>
+            </div>
 
-                {documents.length === 0 ? (
-                    <div className="border border-dashed border-gray-300 p-6 text-center text-gray-500 bg-gray-50 text-sm">
-                        No files attached. All files removed or pending removal.
+            <div className="mb-4">
+                <div className="flex justify-between items-center mb-2">
+                    <label className="block text-xs font-bold uppercase tracking-wider text-gray-600">
+                        Manage Attached Documents ({documents.length + newFiles.length})
+                    </label>
+                    <label className="cursor-pointer bg-black text-white hover:bg-gray-800 text-xs font-bold uppercase px-3 py-1.5 flex items-center gap-1 transition-colors">
+                        <Plus size={14} /> Add Files
+                        <input
+                            type="file"
+                            multiple
+                            onChange={handleNewFileChange}
+                            disabled={isSaving}
+                            className="hidden"
+                        />
+                    </label>
+                </div>
+
+                {documents.length === 0 && newFiles.length === 0 ? (
+                    <div className="border border-dashed border-slate-600 p-6 text-center text-gray-500 bg-gray-50 text-sm">
+                        No files attached. Add new files using the button above.
                     </div>
                 ) : (
                     <div className="relative group">
                         <button
                             type="button"
                             onClick={() => scroll('left')}
-                            className="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white border border-gray-300 p-2 hover:bg-gray-50 text-black shadow-sm"
+                            className="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white border border-slate-600 p-2 hover:bg-gray-50 text-black shadow-sm"
                             aria-label="Previous file"
                         >
                             <ChevronLeft size={20} />
@@ -204,24 +282,23 @@ const Edit: React.FC<EditProps> = ({ upload, onSaveSuccess, onCancel }) => {
                             className="flex gap-4 overflow-x-auto scrollbar-none snap-x snap-mandatory px-10 py-2 scroll-smooth"
                             style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
                         >
+                            {/* Existing Documents */}
                             {documents.map((doc) => {
                                 const { fileName, extension } = getFileInfo(doc.url);
                                 const isImg = isImage(extension);
-                                const isThisFileDeleting = deletingFiles[doc.id] || false;
 
                                 return (
                                     <div
-                                        key={doc.id}
-                                        className="flex-none w-64 h-80 border border-gray-200 bg-gray-50 flex flex-col justify-between snap-start"
+                                        key={doc.id || doc.url}
+                                        className="flex-none w-64 h-80 border border-slate-600 bg-gray-50 flex flex-col justify-between snap-start"
                                     >
-                                        <div className="w-full h-56 bg-gray-100 flex items-center justify-center overflow-hidden border-b border-gray-200 relative group/item">
+                                        <div className="w-full h-56 bg-gray-100 flex items-center justify-center overflow-hidden border-b border-slate-600 relative group/item">
                                             {isImg ? (
                                                 <img
                                                     src={doc.url}
                                                     alt={fileName}
                                                     className="w-full h-full object-cover object-center"
                                                     loading="lazy"
-                                                // disabled={isSaving}
                                                 />
                                             ) : (
                                                 <div className="flex flex-col items-center gap-2 text-gray-400">
@@ -236,7 +313,7 @@ const Edit: React.FC<EditProps> = ({ upload, onSaveSuccess, onCancel }) => {
                                                 href={doc.url}
                                                 target="_blank"
                                                 rel="noreferrer"
-                                                className="absolute top-2 right-2 p-1.5 bg-white border border-gray-200 hover:bg-gray-50"
+                                                className="absolute top-2 right-2 p-1.5 bg-white border border-slate-600 hover:bg-gray-50"
                                                 title="Open file in new tab"
                                             >
                                                 <ExternalLink size={14} className="text-gray-600" />
@@ -249,24 +326,61 @@ const Edit: React.FC<EditProps> = ({ upload, onSaveSuccess, onCancel }) => {
                                             </p>
                                             <button
                                                 type="button"
-                                                onClick={() => handleDeleteFile(String(doc.id))}
-                                                disabled={isThisFileDeleting || isSaving}
-                                                className={`w-full flex items-center justify-center gap-2 border py-1.5 text-xs font-bold uppercase transition-colors ${isThisFileDeleting || isSaving
-                                                    ? 'border-gray-300 bg-gray-100 text-gray-400 cursor-not-allowed'
-                                                    : 'border-red-600 text-red-600 hover:bg-red-600 hover:text-white'
-                                                    }`}
+                                                onClick={() => handleDeleteExistingFile(doc.url)}
+                                                disabled={isSaving}
+                                                className="w-full flex items-center justify-center gap-2 border border-red-600 text-red-600 hover:bg-red-600 hover:text-white py-1.5 text-xs font-bold uppercase transition-colors"
                                             >
-                                                {isThisFileDeleting ? (
-                                                    <>
-                                                        <Loader2 size={12} className="animate-spin" />
-                                                        Removing...
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <Trash2 size={12} />
-                                                        Remove File
-                                                    </>
-                                                )}
+                                                <Trash2 size={12} />
+                                                Remove File
+                                            </button>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+
+                            {/* Newly Added Local Files */}
+                            {newFiles.map((file, index) => {
+                                const extension = file.name.substring(file.name.lastIndexOf('.') + 1).toLowerCase();
+                                const isImg = isImage(extension);
+                                const previewUrl = isImg ? URL.createObjectURL(file) : null;
+
+                                return (
+                                    <div
+                                        key={`new-${index}`}
+                                        className="flex-none w-64 h-80 border border-green-300 bg-green-50 flex flex-col justify-between snap-start"
+                                    >
+                                        <div className="w-full h-56 bg-gray-100 flex items-center justify-center overflow-hidden border-b border-slate-600 relative">
+                                            {isImg && previewUrl ? (
+                                                <img
+                                                    src={previewUrl}
+                                                    alt={file.name}
+                                                    className="w-full h-full object-cover object-center"
+                                                />
+                                            ) : (
+                                                <div className="flex flex-col items-center gap-2 text-gray-400">
+                                                    <FileText size={48} strokeWidth={1.5} />
+                                                    <span className="uppercase font-bold text-xs tracking-widest bg-green-200 text-green-800 px-2 py-0.5">
+                                                        .{extension || 'file'}
+                                                    </span>
+                                                </div>
+                                            )}
+                                            <span className="absolute top-2 left-2 bg-green-600 text-white text-[10px] font-bold px-1.5 py-0.5 uppercase">
+                                                New
+                                            </span>
+                                        </div>
+
+                                        <div className="p-3 flex flex-col justify-between flex-grow bg-white">
+                                            <p className="text-xs font-medium text-gray-700 truncate mb-2" title={file.name}>
+                                                {file.name}
+                                            </p>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleRemoveNewFile(index)}
+                                                disabled={isSaving}
+                                                className="w-full flex items-center justify-center gap-2 border border-red-600 text-red-600 hover:bg-red-600 hover:text-white py-1.5 text-xs font-bold uppercase transition-colors"
+                                            >
+                                                <Trash2 size={12} />
+                                                Cancel Add
                                             </button>
                                         </div>
                                     </div>
@@ -277,7 +391,7 @@ const Edit: React.FC<EditProps> = ({ upload, onSaveSuccess, onCancel }) => {
                         <button
                             type="button"
                             onClick={() => scroll('right')}
-                            className="absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white border border-gray-300 p-2 hover:bg-gray-50 text-black shadow-sm"
+                            className="absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white border border-slate-600 p-2 hover:bg-gray-50 text-black shadow-sm"
                             aria-label="Next file"
                         >
                             <ChevronRight size={20} />

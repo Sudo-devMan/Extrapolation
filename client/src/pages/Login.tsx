@@ -3,6 +3,7 @@ import { useEffect, useState, type SubmitEvent } from 'react'
 import api from '../config/api'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { ACCESS_TOKEN } from '../config/constants'
 
 function Login({ login }: { login: boolean }) {
     const [searchParams] = useSearchParams()
@@ -38,6 +39,7 @@ function Login({ login }: { login: boolean }) {
                     })
                     setAuth(true)
                     setAuthUser(res.data.user)
+                    localStorage.setItem(ACCESS_TOKEN, res.data.access_token)
                     navigate('/profile?oldUser=1')
                     // console.log("Login res:", res)
                 }
@@ -60,9 +62,16 @@ function Login({ login }: { login: boolean }) {
                         text: res.data.message,
                         error: false
                     })
+                    const loginRes = await api.post('/auth/login', payload)
+                    if (loginRes.status === 200) {
+                        localStorage.setItem(ACCESS_TOKEN, loginRes.data.access_token)
+                        setAuthUser(res.data.user)
+                        setAuth(true)
+                    }
                     navigate('/profile?newUser=1')
                     setAuth(true)
                     setAuthUser(res.data.user)
+                    
                     // console.log("Reg res:", res)
                 }
             } catch (err: any) {
@@ -77,11 +86,7 @@ function Login({ login }: { login: boolean }) {
             }
         }
     }
-    useEffect(() => {
-        if (user) {
-            navigate('/')
-        }
-    }, [])
+    if (user) return null
     return (
         <div className='p-3 w-full sm:h-screen  flex items-center justify-center'>
             <form className='p-5 shadow-xl shadow shadow-blue-950 sm:w-110 grid grid-cols-1 gap-y-3 bg-white' onSubmit={handleSubmit} method="post">
@@ -164,7 +169,7 @@ function Login({ login }: { login: boolean }) {
                                 }
                             </button>
                                 :
-                                <button disabled className='bg-yellow-500 text-white p-2 w-full' type="button">
+                                <button disabled className='bg-yellow-600 text-white p-2 w-full' type="button">
                                     {
                                         isLogin ? 'Login' : 'Create Account'
                                     }

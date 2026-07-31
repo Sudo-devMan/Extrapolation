@@ -39,6 +39,18 @@ export async function upload(data: Upload) {
     }
 }
 
+export async function searchPaper(query: string) {
+    try {
+        const res = await api.get(`/search?query=${query}`)
+        if (res.status === 200) {
+            return res.data.uploads
+        }
+    } catch (err) {
+        console.error(err)
+        return Promise.reject(err)
+    }
+}
+
 export function formatTimeAgo(dateString: string | undefined): string {
     if (!dateString) return "recent";
 

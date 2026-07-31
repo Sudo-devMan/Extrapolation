@@ -1,6 +1,6 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 import type { User } from "../config/types";
-import { LOGGED_IN, USER } from "../config/constants";
+import { ACCESS_TOKEN, LOGGED_IN, USER } from "../config/constants";
 
 type AuthContextType = {
     isAuthenticated: boolean,
@@ -21,6 +21,7 @@ const AuthProvider = ({ children }: { children: ReactNode }) => {
         setUser(null)
         localStorage.removeItem(LOGGED_IN)
         localStorage.removeItem(USER)
+        localStorage.removeItem(ACCESS_TOKEN)
     }
 
     const setAuth = (v: boolean) => {
@@ -33,12 +34,13 @@ const AuthProvider = ({ children }: { children: ReactNode }) => {
         localStorage.setItem(USER, JSON.stringify(user))
     }
 
-    useEffect(() => {
-        return () => {
-            localStorage.removeItem(LOGGED_IN)
-            localStorage.removeItem(USER)
-        }
-    }, [])
+    // useEffect(() => {
+    //     return () => {
+    //         localStorage.removeItem(LOGGED_IN)
+    //         localStorage.removeItem(USER)
+    //         localStorage.removeItem(ACCESS_TOKEN)
+    //     }
+    // }, [])
 
     return (
         <AuthContext.Provider value={{ user, logout, isAuthenticated, setAuthUser, setAuth }}>

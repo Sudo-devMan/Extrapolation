@@ -1,18 +1,23 @@
 import React, { useState, useRef } from 'react';
-import { ChevronLeft, ChevronRight, Download, FileText, ExternalLink, AlertCircle, Loader2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, FileText, ExternalLink, AlertCircle, Loader2, Music } from 'lucide-react';
 import { saveAs } from 'file-saver';
 import type { Upload } from '../../config/types';
+import { useAuth } from '../../context/AuthContext';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faPen } from '@fortawesome/free-solid-svg-icons';
+import { useNavigate } from 'react-router-dom';
 
 interface FilePreviewsSliderProps {
     upload: Upload;
 }
 
 const FilePreviewsSlider: React.FC<FilePreviewsSliderProps> = ({ upload }) => {
+    const navigate = useNavigate()
+    const {user} = useAuth()
     const { documents, title } = upload;
     const sliderRef = useRef<HTMLDivElement>(null);
     const [showPermissionWarning, setShowPermissionWarning] = useState(false);
 
-    // --- Added states for download tracking ---
     const [isDownloadingAll, setIsDownloadingAll] = useState(false);
     const [downloadingFiles, setDownloadingFiles] = useState<Record<string, boolean>>({});
 
@@ -23,10 +28,24 @@ const FilePreviewsSlider: React.FC<FilePreviewsSliderProps> = ({ upload }) => {
         return { fileName, extension };
     };
 
-    console.log("File info:", getFileInfo('http://127.0.0.0.1:4000/example.jpg'))
-
     const isImage = (extension: string) => {
         return ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(extension);
+    };
+
+    const isVideo = (extension: string) => {
+        return ['mp4', 'webm', 'ogg', 'mov', 'm4v', 'mkv'].includes(extension);
+    };
+
+    const isAudio = (extension: string) => {
+        return ['mp3', 'wav', 'ogg', 'aac', 'flac', 'm4a'].includes(extension);
+    };
+
+    const isPdf = (extension: string) => {
+        return extension === 'pdf';
+    };
+
+    const isDoc = (extension: string) => {
+        return ['doc', 'docx'].includes(extension);
     };
 
     const scroll = (direction: 'left' | 'right') => {
@@ -37,7 +56,6 @@ const FilePreviewsSlider: React.FC<FilePreviewsSliderProps> = ({ upload }) => {
         }
     };
 
-    // Modified to accept a trackingId (doc.id) and handle state changes
     const downloadFile = async (url: string, fileName: string, trackingId?: string) => {
         if (trackingId) {
             setDownloadingFiles(prev => ({ ...prev, [trackingId]: true }));
@@ -57,7 +75,6 @@ const FilePreviewsSlider: React.FC<FilePreviewsSliderProps> = ({ upload }) => {
         }
     };
 
-    // Updated to lock states using promises to accurately track when the bulk operation is finished
     const downloadAllFiles = async () => {
         if (!documents || documents.length === 0) return;
 
@@ -67,23 +84,88 @@ const FilePreviewsSlider: React.FC<FilePreviewsSliderProps> = ({ upload }) => {
 
         setIsDownloadingAll(true);
 
-        // Turn all URLs/IDs to individual promises using your setTimeouts so they execute incrementally
         const downloadPromises = documents.map((doc, index) => {
             const { fileName } = getFileInfo(doc.url);
             const fallbackName = fileName || `document-${index + 1}`;
 
             return new Promise<void>((resolve) => {
                 setTimeout(async () => {
-                    // Also track it individually while the bulk action happens
                     await downloadFile(doc.url, fallbackName, String(doc.id));
                     resolve();
                 }, index * 200);
             });
         });
 
-        // Wait for all download queues to resolve, then unlock the main button
         await Promise.all(downloadPromises);
         setIsDownloadingAll(false);
+    };
+
+    const renderFilePreview = (url: string, extension: string, fileName: string) => {
+        if (isImage(extension)) {
+            return (
+                <img
+                    src={url}
+                    alt={fileName}
+                    className="w-full h-full object-cover object-center"
+                    loading="lazy"
+                />
+            );
+        }
+
+        if (isVideo(extension)) {
+            return (
+                <video
+                    src={url}
+                    controls
+                    className="w-full h-full object-cover"
+                    preload="metadata"
+                />
+            );
+        }
+
+        if (isAudio(extension)) {
+            return (
+                <div className="flex flex-col items-center justify-center gap-3 p-4 w-full h-full bg-gray-100">
+                    <Music size={40} className="text-gray-500" />
+                    <audio
+                        src={url}
+                        controls
+                        className="w-full max-w-[200px]"
+                        preload="metadata"
+                    />
+                </div>
+            );
+        }
+
+        if (isPdf(extension)) {
+            return (
+                <iframe
+                    src={`${url}#toolbar=0`}
+                    title={fileName}
+                    className="w-full h-full border-0 pointer-events-none"
+                />
+            );
+        }
+
+        if (isDoc(extension)) {
+            const googleDocsViewerUrl = `https://docs.google.com/gview?url=${encodeURIComponent(url)}&embedded=true`;
+            return (
+                <iframe
+                    src={googleDocsViewerUrl}
+                    title={fileName}
+                    className="w-full h-full border-0 pointer-events-none"
+                />
+            );
+        }
+
+        return (
+            <div className="flex flex-col items-center gap-2 text-gray-400">
+                <FileText size={48} strokeWidth={1.5} />
+                <span className="uppercase font-bold text-xs tracking-widest bg-gray-200 text-gray-600 px-2 py-0.5">
+                    .{extension || 'file'}
+                </span>
+            </div>
+        );
     };
 
     if (!documents || documents.length === 0) {
@@ -94,12 +176,15 @@ const FilePreviewsSlider: React.FC<FilePreviewsSliderProps> = ({ upload }) => {
         );
     }
 
-    return (
-        <div className="w-full m-2 border border-gray-200 p-4 text-gray-900 font-sans">
+    const editUpload = () => {
+        navigate(`/upload/edit/${upload.id}`)
+    }
 
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4 pb-4 border-b border-gray-200">
+    return (
+        <div className="w-full m-2 border-2 border-gray-200 p-4 text-gray-900 font-sans">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4 pb-4 border-y-2 py-2 border-slate-500">
                 <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 border border-gray-300 bg-gray-100 flex items-center justify-center shrink-0 overflow-hidden">
+                    <div className="w-10 h-10 border border-slate-300 bg-gray-100 flex items-center justify-center shrink-0 overflow-hidden">
                         {upload.user?.profilePicture ? (
                             <img
                                 src={upload.user.profilePicture}
@@ -122,6 +207,11 @@ const FilePreviewsSlider: React.FC<FilePreviewsSliderProps> = ({ upload }) => {
                         </div>
                     </div>
                 </div>
+                {user && user.id === upload.user?.id ?
+                <button onClick={() => editUpload()} className='bg-slate-700 flex items-center gap-2 text-white px-4 py-2 text-sm font-semibold transition-colors uppercase tracking-tight'>
+                   <FontAwesomeIcon icon={faPen}/> Edit
+                </button>
+                :
                 <button
                     onClick={downloadAllFiles}
                     disabled={isDownloadingAll}
@@ -141,7 +231,7 @@ const FilePreviewsSlider: React.FC<FilePreviewsSliderProps> = ({ upload }) => {
                             Download All Files ({documents.length})
                         </>
                     )}
-                </button>
+                </button>}
             </div>
 
             {showPermissionWarning && (
@@ -169,9 +259,7 @@ const FilePreviewsSlider: React.FC<FilePreviewsSliderProps> = ({ upload }) => {
                 >
                     {documents.map((doc) => {
                         const { fileName, extension } = getFileInfo(doc.url);
-                        const isImg = isImage(extension);
 
-                        // Check if either this specific file is processing or bulk download is active
                         const isThisFileDownloading = downloadingFiles[doc.id] || false;
                         const isButtonDisabled = isThisFileDownloading || isDownloadingAll;
 
@@ -181,27 +269,13 @@ const FilePreviewsSlider: React.FC<FilePreviewsSliderProps> = ({ upload }) => {
                                 className="flex-none w-64 h-80 border border-gray-200 bg-gray-50 flex flex-col justify-between snap-start"
                             >
                                 <div className="w-full h-56 bg-gray-100 flex items-center justify-center overflow-hidden border-b border-gray-200 relative group/item">
-                                    {isImg ? (
-                                        <img
-                                            src={doc.url}
-                                            alt={fileName}
-                                            className="w-full h-full object-cover object-center"
-                                            loading="lazy"
-                                        />
-                                    ) : (
-                                        <div className="flex flex-col items-center gap-2 text-gray-400">
-                                            <FileText size={48} strokeWidth={1.5} />
-                                            <span className="uppercase font-bold text-xs tracking-widest bg-gray-200 text-gray-600 px-2 py-0.5">
-                                                .{extension || 'file'}
-                                            </span>
-                                        </div>
-                                    )}
+                                    {renderFilePreview(doc.url, extension, fileName)}
 
                                     <a
                                         href={doc.url}
                                         target="_blank"
                                         rel="noreferrer"
-                                        className="absolute top-2 right-2 p-1.5 bg-white border border-gray-200 hover:bg-gray-50"
+                                        className="absolute top-2 right-2 p-1.5 bg-white border border-gray-200 hover:bg-gray-50 z-10"
                                         title="Open file in new tab"
                                     >
                                         <ExternalLink size={14} className="text-gray-600" />
@@ -238,7 +312,6 @@ const FilePreviewsSlider: React.FC<FilePreviewsSliderProps> = ({ upload }) => {
                     })}
                 </div>
 
-                {/* Right Arrow */}
                 <button
                     onClick={() => scroll('right')}
                     className="absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white border border-gray-300 p-2 hover:bg-gray-50 text-black shadow-sm"

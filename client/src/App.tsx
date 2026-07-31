@@ -6,6 +6,16 @@ import Plug from "./pages/Plug"
 import Login from "./pages/Login"
 import Profile from "./pages/Profile"
 import Detail from "./pages/Uploads/Detail"
+import Post from "./pages/Uploads/Post"
+import { useAuth } from "./context/AuthContext"
+import Edit from "./pages/Uploads/Edit"
+import EditProfile from "./pages/EditProfile"
+
+function Logout() {
+  const {logout} = useAuth()
+  logout()
+  return <Home />
+}
 
 function App() {
   const location = useLocation()
@@ -19,7 +29,12 @@ function App() {
         <Route path="/authenticate" element={<Login login={true} />} />
         <Route path="/register" element={<Login login={false} />} />
         <Route path='/profile' element={<Profile />} />
+        <Route path='/profile/:id' element={<Profile />} />
+        <Route path='/profile/edit' element={<EditProfile />} />
         <Route path="/upload/detail/:id" element={<Detail />} />
+        <Route path="/upload" element={<Post/>} />
+        <Route path="/upload/edit/:id" element={<Edit/>} />
+        <Route path="/logout" element={<Logout/>} />
       </Routes>
       {/* <Footer /> */}
     </>

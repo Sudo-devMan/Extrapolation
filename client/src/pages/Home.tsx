@@ -62,12 +62,14 @@ function Home() {
                 </section>
 
                 <div className="sm:grid sm:grid-cols-2 gap-x-3">
-                    <section className="mb-3 flex items-center hidden sm:block justify-center border-3 border-blue-950 p-1">
+                    <section className="mb-3 flex items-center hidden sm:block justify-center border-3 border-blue-950 p-2">
                         <h1 className="archivo">Looking for something specific? Type it below and we'll take you there</h1> <br />
-                        <input onChange={(e) => setSearch(e.target.value)} placeholder="search..." type="text" name="search" className="bg-yellow-200 nutino focus:outline-none focus:ring-0 p-1 font-bold text-xl" />
-                        <button className="ml-2 bg-blue-200 active:bg-blue-300 p-2 font-bold">
-                            <FontAwesomeIcon icon={faMagnifyingGlass} />
-                        </button>
+                        <div className="flex justify-between">
+                            <input onChange={(e) => setSearch(e.target.value)} placeholder="search..." type="text" name="search" className="bg-yellow-200 nutino focus:outline-none focus:ring-0 p-1 font-bold text-lg" />
+                            <button className="ml-2 bg-blue-200 active:bg-blue-300 p-2 text-sm font-bold">
+                                <FontAwesomeIcon icon={faMagnifyingGlass} />
+                            </button>
+                        </div>
                     </section>
 
                     <section className="border-3 mb-3 border-blue-950 p-3">
