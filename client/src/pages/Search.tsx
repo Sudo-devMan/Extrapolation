@@ -36,11 +36,11 @@ function Search() {
     useEffect(() => {
         document.title = `Extrapolation | Search = ${search}`
         // fetch uploads below (obvious comments ahh)
-        if (!search) {
+        if (search) {
             setLoading(true)
-            fetchUploads(undefined).then(u => {
+            searchPaper(search).then(u => {
                 // console.log("Data: ", u?.data)
-                setUploads(u?.data.uploads);
+                setUploads(u);
                 setLoading(false)
                 // console.log(uploads)
             }).catch(err => {
