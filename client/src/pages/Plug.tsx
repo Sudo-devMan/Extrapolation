@@ -34,10 +34,10 @@ function Plug() {
         // fetch uploads below (obvious comments ahh)
         setLoading(true)
         fetchUploads(grade).then(u => {
-            console.log("Data: ", u?.data)
+            // console.log("Data: ", u?.data)
             setUploads(u?.data.uploads);
             setLoading(false)
-            console.log(uploads)
+            // console.log(uploads)
         }).catch(err => {
             setLoading(false)
             alert(err.message)
@@ -47,7 +47,9 @@ function Plug() {
     }, [])
     return (
         <div>
-            <Header title={`Grade ${grade} Plug`} pic="/extrapolation.png" />
+            <Link to='/'>
+                <Header title={`Grade ${grade} Plug`} pic="/extrapolation.png" />
+            </Link>
 
             {
                 loading && uploads.length === 0 ?

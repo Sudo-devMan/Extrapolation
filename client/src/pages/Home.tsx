@@ -1,21 +1,33 @@
-import { faMagnifyingGlass } from "@fortawesome/free-solid-svg-icons"
+import { faMagnifyingGlass, faUnlock, faUpload, faUser } from "@fortawesome/free-solid-svg-icons"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import { useState } from "react"
-import { Link, NavLink } from "react-router-dom"
+import { Link, NavLink, useNavigate } from "react-router-dom"
 import { useAuth } from "../context/AuthContext"
 
 function Home() {
     const [search, setSearch] = useState('')
     const { user, isAuthenticated } = useAuth()
-    console.log('Is ath:', isAuthenticated)
-    console.log('User:', user)
-    console.log(search)
+    const navigate = useNavigate()
+    // console.log('Is ath:', isAuthenticated)
+    // console.log('User:', user)
+    // console.log(search)
+    const goSearch = () => {
+        if (!search.split(' ').join('')) return
+        navigate(`/search?query=${search}`)
+    }
+
+    const askLogout = () => {
+        const yes = prompt("O lapile? Aii fede. Just type 'yes' to logout:")
+        if (yes?.toLowerCase() === 'yes') {
+            navigate('/logout')
+        }
+    }
     return (
         <div className="w-full px-3">
 
             <section className="mb-3 flex items-center sm:hidden justify-between border-3 border-blue-950 p-1">
                 <input onChange={(e) => setSearch(e.target.value)} placeholder="search..." type="text" name="search" className="bg-yellow-200 nutino focus:outline-none focus:ring-0 p-1 font-bold" />
-                <button className="bg-blue-200 active:bg-blue-300 p-1 font-bold">
+                <button onClick={() => goSearch()} className="bg-blue-200 active:bg-blue-300 p-1 font-bold">
                     <FontAwesomeIcon icon={faMagnifyingGlass} />
                 </button>
             </section>
@@ -24,10 +36,19 @@ function Home() {
                 <section className="h-[60vh] sm:h-[90vh] flex items-center flex-col justify-center p-1">
                     <img src="extrapolation.png" alt="Pi" width={200} />
                     <p className="nutino text-4xl text-center italic font-bold">
-                        Math is our daily bread
+                        {
+                            user ?
+                            `Hello, ${user.username}
+                            ` : "Math is our daily bread"
+                        }
                     </p>
                     <p className="italic text-center nutino text-sm text-gray-500 font-bold">
-                        Even if the Math has a surname : )
+                        {
+                            user ?
+                            "Ready to plug math students?"
+                            :
+                            "Even if the Math has a surname : )"
+                        }
                     </p>
                     <div className="flex font-bold items-center gap-4 my-4 justify-between">
                         {
@@ -35,14 +56,17 @@ function Home() {
                                 <>
                                     <Link to={'/profile'}>
                                         <button className="font-bold active:bg-green-400 text-xl px-3 bg-green-300 p-1">
-                                            My Profile
+                                            <FontAwesomeIcon icon={faUser} />
                                         </button>
                                     </Link>
                                     <Link to={'/upload'}>
                                         <button className="font-bold active:bg-red-400 text-xl px-3 bg-red-300 p-1">
-                                            Upload
+                                            <FontAwesomeIcon icon={faUpload} />
                                         </button>
                                     </Link>
+                                    <button onClick={() => askLogout()} className="font-bold active:bg-red-700 text-red-100 text-xl px-3 bg-red-600 p-1">
+                                        <FontAwesomeIcon icon={faUnlock} />
+                                    </button>
                                 </>
                                 :
                                 <>
@@ -66,7 +90,7 @@ function Home() {
                         <h1 className="archivo">Looking for something specific? Type it below and we'll take you there</h1> <br />
                         <div className="flex justify-between">
                             <input onChange={(e) => setSearch(e.target.value)} placeholder="search..." type="text" name="search" className="bg-yellow-200 nutino focus:outline-none focus:ring-0 p-1 font-bold text-lg" />
-                            <button className="ml-2 bg-blue-200 active:bg-blue-300 p-2 text-sm font-bold">
+                            <button onClick={() => goSearch()} className="ml-2 bg-blue-200 active:bg-blue-300 p-2 text-sm font-bold">
                                 <FontAwesomeIcon icon={faMagnifyingGlass} />
                             </button>
                         </div>
@@ -177,7 +201,9 @@ function Home() {
                         </div>
                     </section>
 
-                    <section className="border-3 mb-3 border-blue-950 p-3">
+                    {
+                        !user && <>
+                        <section className="border-3 mb-3 border-blue-950 p-3">
                         <div>
                             <h1 className="archivo text-xl">
                                 Have an account?
@@ -214,6 +240,8 @@ function Home() {
                             </button></Link>
                         </div>
                     </section>
+                        </>
+                    }
                 </div>
             </div>
 

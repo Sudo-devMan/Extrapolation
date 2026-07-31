@@ -120,6 +120,7 @@ const Post: React.FC = () => {
             files.forEach((f) => URL.revokeObjectURL(f.previewUrl));
             setFiles([]);
             setSuccessMsg('Paper uploaded successfully!');
+            navigate('/profile')
         } catch (error: any) {
             console.error('Failed to upload paper:', error);
             setErrorMsg(error.response?.data?.message || 'Failed to complete the upload. Please try again.');

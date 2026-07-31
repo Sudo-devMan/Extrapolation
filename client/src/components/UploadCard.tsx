@@ -72,11 +72,11 @@ function UploadCard({ upload, bg }: { upload: Upload, bg: string }) {
                     <span className="text-sm text-white p-1 bg-slate-500 mb-1"><FontAwesomeIcon icon={faSchool} /> {upload.grade}</span> <br /> <br />
                 </div>
             </div>
-            <h3 className="archivo mt-1 ml-1">{upload.title}</h3>
+            <h3 className="archivo mt-1 ml-1 text-[1em]">{upload.title}</h3>
             <div className="flex items-center justify-between p-2">
                 <div className="flex items-center">
-                    <img className="rounded-full w-10 h-10" src={upload.user?.profilePicture} alt="Profile pic" />
-                    <p className="font-bold mx-1">{upload.user?.username}</p>
+                    <img className="rounded-full w-10 h-10 object-cover" src={upload.user?.profilePicture} alt="Profile pic" />
+                    <p className="font-bold text-sm mx-1">{upload.user?.username}</p>
                 </div>
                 <div>
                     <Link to={`/upload/detail/${upload.id}`}>

@@ -10,6 +10,7 @@ import Post from "./pages/Uploads/Post"
 import { useAuth } from "./context/AuthContext"
 import Edit from "./pages/Uploads/Edit"
 import EditProfile from "./pages/EditProfile"
+import Search from "./pages/Search"
 
 function Logout() {
   const {logout} = useAuth()
@@ -20,9 +21,11 @@ function Logout() {
 function App() {
   const location = useLocation()
 
+  const showHead = !location.pathname.includes('plug') && !location.pathname.includes('search')
+
   return (
     <>
-      {!location.pathname.includes('plug') && <Link to={'/'}><Header title="Extrapolation" pic='/extrapolation.png' /></Link>}
+      {showHead && <Link to={'/'}><Header title="Extrapolation" pic='/extrapolation.png' /></Link>}
       <Routes>
         <Route index path="/" element={<Home />} />
         <Route path='/plug/grade/:grade' element={<Plug />} />
@@ -34,6 +37,7 @@ function App() {
         <Route path="/upload/detail/:id" element={<Detail />} />
         <Route path="/upload" element={<Post/>} />
         <Route path="/upload/edit/:id" element={<Edit/>} />
+        <Route path="/search" element={<Search/>} />
         <Route path="/logout" element={<Logout/>} />
       </Routes>
       {/* <Footer /> */}

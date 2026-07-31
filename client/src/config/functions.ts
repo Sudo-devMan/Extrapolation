@@ -41,7 +41,7 @@ export async function upload(data: Upload) {
 
 export async function searchPaper(query: string) {
     try {
-        const res = await api.get(`/search?query=${query}`)
+        const res = await api.get(`/papers/search?query=${query}`)
         if (res.status === 200) {
             return res.data.uploads
         }

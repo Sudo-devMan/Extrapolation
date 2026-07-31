@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, type SyntheticEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faSave, faTimes, faUser, faEnvelope, faLock, faInfoCircle } from "@fortawesome/free-solid-svg-icons";
@@ -28,6 +28,7 @@ function EditProfile() {
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
+  const [deletingAccount, setDeletingAccount] = useState<boolean>(false)
 
   useEffect(() => {
     if (authUser) {
@@ -50,7 +51,7 @@ function EditProfile() {
     setPasswordData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleProfileSubmit = async (e: React.FormEvent) => {
+  const handleProfileSubmit = async (e: SyntheticEvent) => {
     e.preventDefault();
     if (!authUser?.id) return;
 
@@ -78,7 +79,7 @@ function EditProfile() {
     }
   };
 
-  const handlePasswordSubmit = async (e: React.FormEvent) => {
+  const handlePasswordSubmit = async (e: SyntheticEvent) => {
     e.preventDefault();
     if (passwordData.newPassword !== passwordData.confirmNewPassword) {
       setErrorMessage("New passwords do not match.");
@@ -104,6 +105,26 @@ function EditProfile() {
       setIsChangingPassword(false);
     }
   };
+
+  const askDeleteAccount = async() => {
+    const yes = prompt("Are you sure you want to delete your account? Type 'yes'")
+    if (yes?.toLowerCase() === 'yes') {
+      setDeletingAccount(true)
+      try {
+        const res = await api.delete('/users')
+        if (res.status === 200) {
+          alert("Account deleted successfully! It was nice having you in the Extrapolation Community.")
+          // console.log("Delete response: ", res)
+          navigate('/logout')
+        }
+      } catch (err: any) {
+        console.error(err)
+        setErrorMessage(err.response.data.message ?? err.message)
+      } finally {
+        setDeletingAccount(false)
+      }
+    }
+  }
 
   return (
     <div className="max-w-xl mx-auto p-4 space-y-6">
@@ -272,6 +293,25 @@ function EditProfile() {
             )}
           </div>
         </form>
+      </div>
+
+      <div className="border-2 border-blue-900 bg-red-100 p-6 shadow-sm">
+        <h1 className="text-red-700 font-bold text-xl archivo">
+          DANGER ZONE
+        </h1>
+        <p className="text-red-700">
+          The following action cannot be undone! So be 100% sure of what you are doing
+        </p>
+        {
+          deletingAccount ?
+          <button disabled className="mt-3 py-1 px-3 text-red-100 bg-red-800">
+            Deleting account...
+          </button>
+          :
+          <button onClick={() => askDeleteAccount()} className="mt-3 py-1 px-3 text-red-100 bg-red-700 hover:bg-red-600">
+            Delete account
+          </button>
+        }
       </div>
     </div>
   );

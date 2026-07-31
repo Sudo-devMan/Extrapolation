@@ -168,13 +168,13 @@ const FilePreviewsSlider: React.FC<FilePreviewsSliderProps> = ({ upload }) => {
         );
     };
 
-    if (!documents || documents.length === 0) {
-        return (
-            <div className="border border-gray-300 p-6 text-center text-gray-500 bg-white">
-                No files available for this upload.
-            </div>
-        );
-    }
+    // if (!documents || documents.length === 0) {
+    //     return (
+    //         <div className="border border-gray-300 p-6 text-center text-gray-500 bg-white">
+    //             No files available for this upload.
+    //         </div>
+    //     );
+    // }
 
     const editUpload = () => {
         navigate(`/upload/edit/${upload.id}`)
@@ -310,6 +310,9 @@ const FilePreviewsSlider: React.FC<FilePreviewsSliderProps> = ({ upload }) => {
                             </div>
                         );
                     })}
+                    {
+                        documents.length === 0 && <h1 className='text-2xl uppercase font-bold p-10 text-yellow-800 archivos'>This upload does not have any files associated with it. </h1>
+                    }
                 </div>
 
                 <button
