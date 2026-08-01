@@ -11,7 +11,7 @@ if (isProduction) {
     s3,
     bucket: process.env.AWS_BUCKET,
     contentType: multerS3.AUTO_CONTENT_TYPE,
-    Key(req, file, cb) {
+    key(req, file, cb) {
       const uName = `${String(Date.now()).slice(String(Date.now()).length - 3)}-${file.originalname.replace(/\s+/g, '_')}`
       cb(null, uName)
     }
