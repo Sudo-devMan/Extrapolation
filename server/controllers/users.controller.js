@@ -1,5 +1,6 @@
 import { paperRepo, userRepo } from '../data-source.js'
 import { deleteFile, getFileUrl } from '../config/helpers.js'
+import * as bcrypt from 'bcryptjs'
 
 export const users = async(req, res) => {
   try {
@@ -68,21 +69,31 @@ export const editUser = async(req, res) => {
 
 export const deleteUser = async(req, res) => {
   const { email } = req.user
+  const {password} = req.body
 
   try {
-    const user = await userRepo.findOneBy({ email })
+    if (!email) return res.status(401).json({ success: false, message: "User not authorized" })
+    if (!password) return res.status(401).json({ success: false, message: "User password is required to delete account" })
+    const user = await userRepo.findOne({ where: { email }, relations: { papers: true } })
     if (!user) return res.status(404).json({ success: false, message: 'User does not exist' })
 
-    if (user.profilePicture && !user.profilePicture.includes('default.png')) {
-      await deleteFile(user.profilePicture)
+    const match = await bcrypt.compare(password, user.password)
+
+    if (!match) return res.status(403).json({ success: false, message: "Request to delete account was denied! Wrong password was provided" })
+    
+    if (user.papers && user.papers.length > 0) {
+      await paperRepo.remove(user.papers);
     }
 
-    const result = await userRepo.delete(user)
+    await userRepo.remove(user)
+
+    if (user.profilePicture && !user.profilePicture.includes('default.png')) {
+          await deleteFile(user.profilePicture)
+        }
 
     return res.status(200).json({
       success: true,
-      message: 'Successfully deleted user with email: '.concat(email),
-      result
+      message: 'Successfully deleted user with email: '.concat(email)
     })
   } catch (err) {
     console.error(err)

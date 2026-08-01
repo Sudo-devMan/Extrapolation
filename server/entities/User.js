@@ -46,7 +46,8 @@ export default new EntitySchema({
     papers: {
       type: 'one-to-many',
       target: 'Paper',
-      inverseSide: 'user'
+      inverseSide: 'user',
+      onDelete: 'CASCADE'
     }
   }
 })

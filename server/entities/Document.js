@@ -19,7 +19,8 @@ export default new EntitySchema({
       type: 'many-to-one',
       target: 'Paper',
       joinColumn: true,
-      inverseSide: 'documents'
+      inverseSide: 'documents',
+      onDelete: 'CASCADE'
     }
   }
 })
