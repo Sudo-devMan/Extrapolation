@@ -1,6 +1,6 @@
 import { useEffect, useState, type SyntheticEvent } from "react"
 import { Link, useSearchParams } from "react-router-dom"
-import { fetchUploads, searchPaper } from "../config/functions"
+import { searchPaper } from "../config/functions"
 import Header from "../components/Header"
 import UploadCard from "../components/UploadCard"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"

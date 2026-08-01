@@ -1,6 +1,6 @@
 import { faMagnifyingGlass, faUnlock, faUpload, faUser } from "@fortawesome/free-solid-svg-icons"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Link, NavLink, useNavigate } from "react-router-dom"
 import { useAuth } from "../context/AuthContext"
 
@@ -22,6 +22,10 @@ function Home() {
             navigate('/logout')
         }
     }
+
+    useEffect(() => {
+        document.title = "Extrapolation | Math question papers, study guides, videos, pictures, songs, etc."
+    }, [])
     return (
         <div className="w-full px-3">
 

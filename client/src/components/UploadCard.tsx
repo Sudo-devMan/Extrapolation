@@ -8,12 +8,10 @@ import { saveAs } from 'file-saver';
 import { useState } from "react"
 import { Loader2 } from "lucide-react"
 
-
 function UploadCard({ upload, bg }: { upload: Upload, bg: string }) {
     const { documents } = upload;
 
     const [showPermissionWarning, setShowPermissionWarning] = useState(false);
-
     const [isDownloadingAll, setIsDownloadingAll] = useState(false);
 
     const getFileInfo = (url: string) => {
@@ -23,8 +21,17 @@ function UploadCard({ upload, bg }: { upload: Upload, bg: string }) {
         return { fileName, extension };
     };
 
-    const downloadFile = async (url: string, fileName: string) => {
+    // Determine the preview type based on the first document found
+    const firstDoc = documents && documents.length > 0 ? documents[0] : null;
+    const firstDocInfo = firstDoc ? getFileInfo(firstDoc.url) : null;
 
+    const videoExtensions = ['mp4', 'webm', 'ogg', 'mov', 'm4v'];
+    const imageExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'];
+
+    const isVideo = firstDocInfo && videoExtensions.includes(firstDocInfo.extension);
+    const isImage = firstDocInfo && imageExtensions.includes(firstDocInfo.extension);
+
+    const downloadFile = async (url: string, fileName: string) => {
         try {
             const response = await fetch(url, { method: 'GET' });
             if (!response.ok) throw new Error('Network response was not ok');
@@ -32,7 +39,6 @@ function UploadCard({ upload, bg }: { upload: Upload, bg: string }) {
             saveAs(blob, fileName);
         } catch (error) {
             console.error('Error downloading file:', error);
-            // window.open(url, '_blank');
         }
     };
 
@@ -59,25 +65,57 @@ function UploadCard({ upload, bg }: { upload: Upload, bg: string }) {
 
         await Promise.all(downloadPromises);
         setIsDownloadingAll(false);
-        setShowPermissionWarning(false)
+        setShowPermissionWarning(false);
     };
 
     return (
         <div className="border-2 bg-gray-300 border-blue-900 mb-3">
-            <div className="h-38 p-2" style={{ backgroundImage: `url(/${bg})`, backgroundSize: 'cover', backgroundRepeat: 'no-repeat' }}>
-                {/* image */}
-                <div className="">
-                    <span className="text-sm text-white p-1 bg-blue-500 mb-1"><FontAwesomeIcon icon={faClock} /> {formatTimeAgo(upload.createdAt)}</span> <br /> <br />
-                    <span className="text-sm text-white p-1 bg-yellow-500 mb-1"><FontAwesomeIcon icon={faCalculator} /> Maths {upload.math}</span> <br /> <br />
-                    <span className="text-sm text-white p-1 bg-slate-500 mb-1"><FontAwesomeIcon icon={faSchool} /> {upload.grade}</span> <br /> <br />
+            {/* Header Container acting as preview viewport */}
+            <div 
+                className="h-38 p-2 relative overflow-hidden bg-cover bg-no-repeat" 
+                style={{ 
+                    // Fallback to bg image if there's no media preview or if it's unsupported (pdf, docx, audio, etc.)
+                    backgroundImage: (!isVideo && !isImage) ? `url(/${bg})` : undefined 
+                }}
+            >
+                {/* Render Video Preview */}
+                {isVideo && firstDoc && (
+                    <video 
+                        src={firstDoc.url} 
+                        autoPlay 
+                        muted 
+                        loop 
+                        playsInline 
+                        className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+                    />
+                )}
+
+                {/* Render Image Preview */}
+                {isImage && firstDoc && (
+                    <img 
+                        src={firstDoc.url} 
+                        alt={firstDocInfo?.fileName || "Upload preview"} 
+                        className="absolute inset-0 w-full h-full object-cover"
+                    />
+                )}
+
+                {/* Overlay content elements */}
+                <div className="relative z-10">
+                    <span className="text-sm text-white p-1 bg-blue-500 mb-1 inline-block"><FontAwesomeIcon icon={faClock} /> {formatTimeAgo(upload.createdAt)}</span> <br /> <br />
+                    <span className="text-sm text-white p-1 bg-yellow-500 mb-1 inline-block"><FontAwesomeIcon icon={faCalculator} /> Maths {upload.math}</span> <br /> <br />
+                    <span className="text-sm text-white p-1 bg-slate-500 mb-1 inline-block"><FontAwesomeIcon icon={faSchool} /> {upload.grade}</span> <br /> <br />
                 </div>
             </div>
+
             <h3 className="archivo mt-1 ml-1 text-[1em]">{upload.title}</h3>
+            
             <div className="flex items-center justify-between p-2">
-                <div className="flex items-center">
-                    <img className="rounded-full w-10 h-10 object-cover" src={upload.user?.profilePicture} alt="Profile pic" />
-                    <p className="font-bold text-sm mx-1">{upload.user?.username}</p>
-                </div>
+                <Link to={`/profile/${upload.user?.id}`}>
+                    <div className="flex items-center">
+                        <img className="rounded-full w-10 h-10 object-cover" src={upload.user?.profilePicture} alt="Profile pic" />
+                        <p className="font-bold text-sm mx-1">{upload.user?.username}</p>
+                    </div>
+                </Link>
                 <div>
                     <Link to={`/upload/detail/${upload.id}`}>
                         <button className="bg-blue-600 text-white p-1 px-2 mr-1">
@@ -87,9 +125,7 @@ function UploadCard({ upload, bg }: { upload: Upload, bg: string }) {
                     {
                         isDownloadingAll ?
                         <button disabled className="bg-green-600 text-white p-1 px-2">
-                            <>
-                                <Loader2 size={18} className="animate-spin" />
-                            </>
+                            <Loader2 size={18} className="animate-spin" />
                         </button>
                         :
                         <button onClick={() => downloadAllFiles()} className="bg-green-600 text-white p-1 px-2">
@@ -98,9 +134,12 @@ function UploadCard({ upload, bg }: { upload: Upload, bg: string }) {
                     }
                 </div>
             </div>
-            { showPermissionWarning && <div className="p-1 bg-blue-100 text-blue-700 border-1 border-blue-600 m-2">
-                <span className="font-bold">Utlwa sefela: </span> If all files are not downloaded just download them one by one o tlogele fashion
-            </div>}
+
+            {showPermissionWarning && (
+                <div className="p-1 bg-blue-100 text-blue-700 border-1 border-blue-600 m-2">
+                    <span className="font-bold">Utlwa sefela: </span> If all files are not downloaded just download them one by one o tlogele fashion
+                </div>
+            )}
         </div>
     )
 }

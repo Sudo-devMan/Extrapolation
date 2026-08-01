@@ -266,7 +266,7 @@ const Post: React.FC = () => {
                             className="border border-dashed border-gray-300 p-8 text-center text-gray-500 bg-gray-50 text-sm cursor-pointer hover:bg-gray-100 transition-colors flex flex-col items-center justify-center gap-2"
                         >
                             <UploadIcon size={24} className="text-gray-400" />
-                            <span>No files selected. Click here to attach documents.</span>
+                            <span>No files selected. Click here to select material to upload. <span className="text-green-600 font-bold">You can upload ANYTHING</span> (PDF, VIDEO, PICTURES, AUDIO, etc.)</span>
                         </div>
                     ) : (
                         <div className="relative group">

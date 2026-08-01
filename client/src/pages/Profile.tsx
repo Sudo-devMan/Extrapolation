@@ -21,6 +21,7 @@ function Profile() {
   const isOwnProfile = !id || (authUser && Number(authUser.id) === Number(id));
 
   useEffect(() => {
+    document.title = `Extrapolation | Profile`
     const fetchProfileData = async () => {
       setIsLoading(true);
       setError(null);
@@ -76,11 +77,13 @@ function Profile() {
       <div className="border-2 border-blue-900 bg-gray-100 p-6 mb-6 shadow-sm">
         <div className="flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <img
+           <a href={profileUser.profilePicture}>
+             <img
               className="rounded-full w-24 h-24 border-2 border-blue-900 object-cover"
               src={profileUser.profilePicture || "/images/mathsteps.jpg"}
               alt="Profile avatar"
             />
+           </a>
             <div>
               <h1 className="text-2xl font-bold archivo text-blue-950">{profileUser.username}</h1>
               <p className="text-gray-600 flex items-center gap-1 text-sm mt-1">
@@ -128,7 +131,10 @@ function Profile() {
         </h2>
         {userUploads.length === 0 ? (
           <div className="border-2 border-dashed border-gray-400 p-8 text-center bg-gray-50 text-gray-600">
-            <p className="font-bold">Utlwa sefela: No content has been uploaded yet o tlogele fashion.</p>
+            <p className="font-bold">Utlwa sefela: No content has been uploaded yet</p>
+            {
+              profileUser.email === authUser?.email && <><br/><Link to='/upload' className='bg-green-600 text-white px-2 py-1'>Click here to Upload</Link></>
+            }
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

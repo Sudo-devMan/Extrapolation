@@ -1,7 +1,7 @@
 import { useState, useEffect, type SyntheticEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faSave, faTimes, faUser, faEnvelope, faLock, faInfoCircle } from "@fortawesome/free-solid-svg-icons";
+import { faSave, faTimes, faUser, faLock, faInfoCircle, faCamera, faEye, faEyeSlash } from "@fortawesome/free-solid-svg-icons";
 import { Loader2 } from "lucide-react";
 import api from "../config/api";
 import { useAuth } from "../context/AuthContext";
@@ -9,14 +9,17 @@ import type { User } from "../config/types";
 
 function EditProfile() {
   const navigate = useNavigate();
-  const { user: authUser, setAuthUser: setAuthUser } = useAuth();
+  const { user: authUser, setAuthUser } = useAuth();
 
   const [formData, setFormData] = useState<Partial<User>>({
     username: "",
-    email: "",
+    // email: "",
     bio: "",
     userType: "",
   });
+
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [previewImage, setPreviewImage] = useState<string>("");
 
   const [passwordData, setPasswordData] = useState({
     currentPassword: "",
@@ -24,26 +27,43 @@ function EditProfile() {
     confirmNewPassword: "",
   });
 
+  // State for toggling password visibility
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
-  const [deletingAccount, setDeletingAccount] = useState<boolean>(false)
+  const [deletingAccount, setDeletingAccount] = useState<boolean>(false);
 
   useEffect(() => {
+    document.title = "Extrapolation | Edit profile"
     if (authUser) {
       setFormData({
         username: authUser.username || "",
-        email: authUser.email || "",
+        // email: authUser.email || "",
         bio: authUser.bio || "",
         userType: authUser.userType || "",
       });
+      if (authUser.profilePicture) {
+        setPreviewImage(authUser.profilePicture);
+      }
     }
   }, [authUser]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
+      setSelectedFile(file);
+      setPreviewImage(URL.createObjectURL(file));
+    }
   };
 
   const handlePasswordChangeInput = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -60,7 +80,22 @@ function EditProfile() {
     setSuccessMessage("");
 
     try {
-      const response = await api.put(`/users/`, formData);
+      const data = new FormData();
+      if (formData.username) data.append("username", formData.username);
+      // if (formData.email) data.append("email", formData.email);
+      if (formData.bio !== undefined) data.append("bio", formData.bio);
+      if (formData.userType) data.append("userType", formData.userType);
+      
+      if (selectedFile) {
+        data.append("profilePicture", selectedFile); 
+      }
+
+      const response = await api.put(`/users/`, data, {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      });
+
       const updatedUser = response.data.user || response.data;
       
       if (setAuthUser) {
@@ -70,7 +105,7 @@ function EditProfile() {
       setSuccessMessage("Profile updated successfully!");
       setTimeout(() => {
         navigate("/profile");
-      }, 1000);
+      }, 1500);
     } catch (err: any) {
       console.error("Failed to update profile", err);
       setErrorMessage(err.response?.data?.message || "Failed to update profile.");
@@ -92,8 +127,8 @@ function EditProfile() {
 
     try {
       await api.post("/auth/change-password", {
-        currentPassword: passwordData.currentPassword,
-        newPassword: passwordData.newPassword,
+        old: passwordData.currentPassword,
+        newP: passwordData.newPassword,
       });
 
       setSuccessMessage("Password changed successfully!");
@@ -106,25 +141,23 @@ function EditProfile() {
     }
   };
 
-  const askDeleteAccount = async() => {
-    const yes = prompt("Are you sure you want to delete your account? Type 'yes'")
-    if (yes?.toLowerCase() === 'yes') {
-      setDeletingAccount(true)
+  const askDeleteAccount = async () => {
+    const yes = prompt("Are you sure you want to delete your account? Type your password below to comfirm");
+    if (yes) {
+      setDeletingAccount(true);
       try {
-        const res = await api.delete('/users')
-        if (res.status === 200) {
-          alert("Account deleted successfully! It was nice having you in the Extrapolation Community.")
-          // console.log("Delete response: ", res)
-          navigate('/logout')
-        }
+        const res = await api.post('/users', { password: yes });
+        console.log("Delete response: ", res)
+        alert("Account deleted successfully! It was nice having you in the Extrapolation Community.");
+        navigate('/logout');
       } catch (err: any) {
-        console.error(err)
-        setErrorMessage(err.response.data.message ?? err.message)
+        console.error(err);
+        setErrorMessage(err.response?.data?.message ?? err.message);
       } finally {
-        setDeletingAccount(false)
+        setDeletingAccount(false);
       }
     }
-  }
+  };
 
   return (
     <div className="max-w-xl mx-auto p-4 space-y-6">
@@ -147,6 +180,32 @@ function EditProfile() {
         )}
 
         <form onSubmit={handleProfileSubmit}>
+          {/* Profile Picture Upload & Preview */}
+          <div className="mb-6 flex flex-col items-center">
+            <div className="relative w-24 h-24 mb-2">
+              <img
+                src={previewImage || "https://via.placeholder.com/150"}
+                alt="Profile Preview"
+                className="w-24 h-24 rounded-full object-cover border-2 border-blue-900"
+              />
+              <label
+                htmlFor="profilePictureInput"
+                className="absolute bottom-0 right-0 bg-blue-900 text-white p-2 rounded-full cursor-pointer hover:bg-blue-800 shadow"
+                title="Change Profile Picture"
+              >
+                <FontAwesomeIcon icon={faCamera} size="sm" />
+              </label>
+            </div>
+            <input
+              type="file"
+              id="profilePictureInput"
+              accept="image/*"
+              onChange={handleFileChange}
+              className="hidden"
+            />
+            <span className="text-xs text-gray-600 font-bold">Click the camera icon to change pp</span>
+          </div>
+
           <div className="mb-4">
             <label className="block text-sm font-bold text-gray-700 mb-1">
               <FontAwesomeIcon icon={faUser} /> Username
@@ -155,20 +214,6 @@ function EditProfile() {
               type="text"
               name="username"
               value={formData.username || ""}
-              onChange={handleChange}
-              required
-              className="w-full border-2 border-blue-900 p-2 bg-white text-gray-900 focus:outline-none"
-            />
-          </div>
-
-          <div className="mb-4">
-            <label className="block text-sm font-bold text-gray-700 mb-1">
-              <FontAwesomeIcon icon={faEnvelope} /> Email Address
-            </label>
-            <input
-              type="email"
-              name="email"
-              value={formData.email || ""}
               onChange={handleChange}
               required
               className="w-full border-2 border-blue-900 p-2 bg-white text-gray-900 focus:outline-none"
@@ -200,7 +245,6 @@ function EditProfile() {
               <option value="">Select User Type</option>
               <option value="Student">Student</option>
               <option value="Teacher">Teacher</option>
-              <option value="Admin">Admin</option>
             </select>
           </div>
 
@@ -236,46 +280,76 @@ function EditProfile() {
         </h2>
 
         <form onSubmit={handlePasswordSubmit}>
+          {/* Current Password */}
           <div className="mb-4">
             <label className="block text-sm font-bold text-gray-700 mb-1">
               <FontAwesomeIcon icon={faLock} /> Current Password
             </label>
-            <input
-              type="password"
-              name="currentPassword"
-              value={passwordData.currentPassword}
-              onChange={handlePasswordChangeInput}
-              required
-              className="w-full border-2 border-blue-900 p-2 bg-white text-gray-900 focus:outline-none"
-            />
+            <div className="relative">
+              <input
+                type={showCurrentPassword ? "text" : "password"}
+                name="currentPassword"
+                value={passwordData.currentPassword}
+                onChange={handlePasswordChangeInput}
+                required
+                className="w-full border-2 border-blue-900 p-2 pr-10 bg-white text-gray-900 focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setShowCurrentPassword((prev) => !prev)}
+                className="absolute inset-y-0 right-0 px-3 flex items-center text-gray-600 hover:text-blue-950 focus:outline-none"
+              >
+                <FontAwesomeIcon icon={showCurrentPassword ? faEyeSlash : faEye} />
+              </button>
+            </div>
           </div>
 
+          {/* New Password */}
           <div className="mb-4">
             <label className="block text-sm font-bold text-gray-700 mb-1">
               <FontAwesomeIcon icon={faLock} /> New Password
             </label>
-            <input
-              type="password"
-              name="newPassword"
-              value={passwordData.newPassword}
-              onChange={handlePasswordChangeInput}
-              required
-              className="w-full border-2 border-blue-900 p-2 bg-white text-gray-900 focus:outline-none"
-            />
+            <div className="relative">
+              <input
+                type={showNewPassword ? "text" : "password"}
+                name="newPassword"
+                value={passwordData.newPassword}
+                onChange={handlePasswordChangeInput}
+                required
+                className="w-full border-2 border-blue-900 p-2 pr-10 bg-white text-gray-900 focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setShowNewPassword((prev) => !prev)}
+                className="absolute inset-y-0 right-0 px-3 flex items-center text-gray-600 hover:text-blue-950 focus:outline-none"
+              >
+                <FontAwesomeIcon icon={showNewPassword ? faEyeSlash : faEye} />
+              </button>
+            </div>
           </div>
 
+          {/* Confirm New Password */}
           <div className="mb-6">
             <label className="block text-sm font-bold text-gray-700 mb-1">
               <FontAwesomeIcon icon={faLock} /> Confirm New Password
             </label>
-            <input
-              type="password"
-              name="confirmNewPassword"
-              value={passwordData.confirmNewPassword}
-              onChange={handlePasswordChangeInput}
-              required
-              className="w-full border-2 border-blue-900 p-2 bg-white text-gray-900 focus:outline-none"
-            />
+            <div className="relative">
+              <input
+                type={showConfirmPassword ? "text" : "password"}
+                name="confirmNewPassword"
+                value={passwordData.confirmNewPassword}
+                onChange={handlePasswordChangeInput}
+                required
+                className="w-full border-2 border-blue-900 p-2 pr-10 bg-white text-gray-900 focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setShowConfirmPassword((prev) => !prev)}
+                className="absolute inset-y-0 right-0 px-3 flex items-center text-gray-600 hover:text-blue-950 focus:outline-none"
+              >
+                <FontAwesomeIcon icon={showConfirmPassword ? faEyeSlash : faEye} />
+              </button>
+            </div>
           </div>
 
           <div className="flex justify-end">
@@ -295,6 +369,7 @@ function EditProfile() {
         </form>
       </div>
 
+      {/* Danger Zone */}
       <div className="border-2 border-blue-900 bg-red-100 p-6 shadow-sm">
         <h1 className="text-red-700 font-bold text-xl archivo">
           DANGER ZONE
@@ -302,16 +377,15 @@ function EditProfile() {
         <p className="text-red-700">
           The following action cannot be undone! So be 100% sure of what you are doing
         </p>
-        {
-          deletingAccount ?
+        {deletingAccount ? (
           <button disabled className="mt-3 py-1 px-3 text-red-100 bg-red-800">
             Deleting account...
           </button>
-          :
+        ) : (
           <button onClick={() => askDeleteAccount()} className="mt-3 py-1 px-3 text-red-100 bg-red-700 hover:bg-red-600">
             Delete account
           </button>
-        }
+        )}
       </div>
     </div>
   );

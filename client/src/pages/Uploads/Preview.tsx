@@ -5,7 +5,7 @@ import type { Upload } from '../../config/types';
 import { useAuth } from '../../context/AuthContext';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPen } from '@fortawesome/free-solid-svg-icons';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 interface FilePreviewsSliderProps {
     upload: Upload;
@@ -184,26 +184,28 @@ const FilePreviewsSlider: React.FC<FilePreviewsSliderProps> = ({ upload }) => {
         <div className="w-full m-2 border-2 border-gray-200 p-4 text-gray-900 font-sans">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4 pb-4 border-y-2 py-2 border-slate-500">
                 <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 border border-slate-300 bg-gray-100 flex items-center justify-center shrink-0 overflow-hidden">
-                        {upload.user?.profilePicture ? (
-                            <img
-                                src={upload.user.profilePicture}
-                                alt={`${upload.user.username}'s profile`}
-                                className="w-full h-full object-cover"
-                            />
-                        ) : (
-                            <span className="text-sm font-bold text-gray-500 uppercase">
-                                {upload.user?.username ? upload.user.username.charAt(0) : '?'}
-                            </span>
-                        )}
-                    </div>
+                    <Link to={`/profile/${upload.user?.id}`}>
+                        <div className="w-10 h-10 border border-slate-300 bg-gray-100 flex items-center justify-center shrink-0 overflow-hidden">
+                            {upload.user?.profilePicture ? (
+                                <img
+                                    src={upload.user.profilePicture}
+                                    alt={`${upload.user.username}'s profile`}
+                                    className="w-full h-full object-cover"
+                                />
+                            ) : (
+                                <span className="text-sm font-bold text-gray-500 uppercase">
+                                    {upload.user?.username ? upload.user.username.charAt(0) : '?'}
+                                </span>
+                            )}
+                        </div>
+                    </Link>
 
                     <div>
                         <h3 className="text-lg font-bold uppercase tracking-wider leading-tight">{title}</h3>
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-gray-500 mt-0.5">
                             <span className="font-semibold text-black">{upload.grade}</span>
                             <span className="text-gray-300">|</span>
-                            <span>by <strong className="text-gray-700">{upload.user?.username || 'Anonymous'}</strong></span>
+                            <span>by <Link to={`/profile/${upload.user?.id}`}><strong className="text-gray-700">{upload.user?.username || 'Anonymous'}</strong></Link></span>
                         </div>
                     </div>
                 </div>
