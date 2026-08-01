@@ -16,15 +16,20 @@ const app = express()
 const PORT = 4000;
 
 // middleware
-app.use(cors())
-app.use(express.json())
-app.use(express.urlencoded({ extended: false }))
-app.use(morgan('tiny'))
 app.use(helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' },
   contentSecurityPolicy: false,
   xFrameOptions: false
 }))
+app.use(cors({
+  origin: true,
+  credentials: true,
+  methods: ['GET', 'POST', 'DELETE', 'PUT', 'OPTIONS', 'PATCH'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+}))
+app.use(express.json())
+app.use(express.urlencoded({ extended: false }))
+app.use(morgan('tiny'))
 app.use(express.static('./uploads/'))
 app.use(express.static('./assets'))
 
