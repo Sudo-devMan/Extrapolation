@@ -205,13 +205,13 @@ export const searchPaper = async (req, res) => {
       .orWhere("CAST(paper.updatedAt AS TEXT) LIKE :query", {
         query: `%${query}%`,
       })
-      .orWhere("LOWER(paper.grade) LIKE LOWER(:query)", {
+      .orWhere("LOWER(CAST(paper.grade AS TEXT)) LIKE LOWER(:query)", {
         query: `%${query}%`,
       })
       .orWhere("LOWER(user.username) LIKE LOWER(:query)", {
         query: `%${query}%`,
       })
-      .orWhere("LOWER(paper.math) LIKE LOWER(:query)", {
+      .orWhere("LOWER(CAST(paper.math AS TEXT)) LIKE LOWER(:query)", {
         query: `%${query}%`,
       })
       .getMany();
