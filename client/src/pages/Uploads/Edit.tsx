@@ -155,7 +155,7 @@ const Edit: React.FC = () => {
                 setDeleting(true)
                     const res = await api.delete(`/papers/${id}`)
                     if (res.status === 200) {
-                        navigate(`/upload/detail/${id}`);
+                        navigate(`/profile`);
                     }
                 } catch (err: any) {
                     console.error("Failed to delete upload:", err)

@@ -13,7 +13,7 @@ function Detail() {
         // fetch upload
         setLoading(true)
         fetchUpload(id)
-            .then(u => { setUpload(u?.data.upload); console.log('U: ', u) })
+            .then(u => { setUpload(u?.data.upload) })
             .catch(err => alert(err.response.data.message))
             .finally(() => setLoading(false))
     }, [])

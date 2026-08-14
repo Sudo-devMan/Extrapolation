@@ -178,7 +178,7 @@ export const deletePaper = async (req, res) => {
     await Promise.all(
   paper.documents.map(doc => deleteFile(doc.url))
 );
-    const result = await paperRepo.delete(paper)
+    const result = await paperRepo.remove(paper)
 
     if (result.affected === 0) return res.status(200).json({ success: false, message: 'Nothing to delete' })
 
