@@ -23,6 +23,8 @@ const Edit: React.FC = () => {
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
     const [deletedDocUrls, setDeletedDocUrls] = useState<string[]>([]);
 
+    const [deleting, setDeleting] = useState(false)
+
     useEffect(() => {
         const fetchUpload = async () => {
             setIsLoading(true);
@@ -145,6 +147,25 @@ const Edit: React.FC = () => {
             setIsSaving(false);
         }
     };
+
+    const deleteUpload = async() => {
+        const c = prompt("Type 'yes' to comfirm deletion of this upload:")
+        if (c?.toLocaleLowerCase()) {
+            try {
+                setDeleting(true)
+                    const res = await api.delete(`/papers/${id}`)
+                    if (res.status === 200) {
+                        navigate(`/upload/detail/${id}`);
+                    }
+                } catch (err: any) {
+                    console.error("Failed to delete upload:", err)
+                    setErrorMsg(err.response?.data?.message || "Failed to delete the upload. Please try again.");
+                } finally {
+                setDeleting(false)}
+        } else {
+            console.log("Did not delete? Okay bruh")
+        }
+    }
 
     return (
         <form onSubmit={handleFormSubmit} className="max-w-4xl mx-auto m-4 border border-slate-600 p-4 text-gray-900 font-sans">
@@ -398,6 +419,21 @@ const Edit: React.FC = () => {
                         </button>
                     </div>
                 )}
+                <div className="mt-4 p-2">
+                    <label className="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-4">
+                        Delete the upload
+                    </label>
+                    {
+                        deleting ?
+                            <button type='button' disabled className="px-3 py-1 bg-red-800 text-white">
+                                DELETING
+                            </button>
+                            :
+                            <button onClick={() => deleteUpload()} type='button' className="px-3 py-1 bg-red-600 text-white">
+                                DELETE UPLOAD
+                            </button>
+                    }
+                </div>
             </div>
         </form>
     );
