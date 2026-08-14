@@ -171,7 +171,7 @@ export const deletePaper = async (req, res) => {
     const user = await userRepo.findOneBy({ email })
     if (!user) return res.status(404).json({ success: true, message: 'User not found' })
 
-    const paper = await paperRepo.findOneBy({ id: +id })
+    const paper = await paperRepo.findOne({ where: { id: +id }, relations: { user: true, documents: true } })
     if (!paper) return res.status(404).json({ success: false, message: `Upload with id ${id} was not found` })
 
     if (user.id !== paper.user.id) return res.status(403).json({ success: false, message: 'You do not have the permission to delete this upload!' })
