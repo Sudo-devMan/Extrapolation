@@ -11,6 +11,7 @@ import { useAuth } from "./context/AuthContext"
 import Edit from "./pages/Uploads/Edit"
 import EditProfile from "./pages/EditProfile"
 import Search from "./pages/Search"
+import Paused from "./pages/Paused/Paused"
 
 function Logout() {
   const {logout} = useAuth()
@@ -21,25 +22,36 @@ function Logout() {
 function App() {
   const location = useLocation()
 
+  console.log("Paused:", import.meta.env.VITE_PAUSED)
+
   const showHead = !location.pathname.includes('plug') && !location.pathname.includes('search')
 
   return (
     <>
-      {showHead && <Link to={'/'}><Header title="Extrapolation" pic='/extrapolation.png' /></Link>}
-      <Routes>
-        <Route index path="/" element={<Home />} />
-        <Route path='/plug/grade/:grade' element={<Plug />} />
-        <Route path="/authenticate" element={<Login login={true} />} />
-        <Route path="/register" element={<Login login={false} />} />
-        <Route path='/profile' element={<Profile />} />
-        <Route path='/profile/:id' element={<Profile />} />
-        <Route path='/profile/edit' element={<EditProfile />} />
-        <Route path="/upload/detail/:id" element={<Detail />} />
-        <Route path="/upload" element={<Post/>} />
-        <Route path="/upload/edit/:id" element={<Edit/>} />
-        <Route path="/search" element={<Search/>} />
-        <Route path="/logout" element={<Logout/>} />
-      </Routes>
+      {
+        import.meta.env.VITE_PAUSED === "true" ?
+          <Routes>
+            <Route index element={<Paused/>} />
+          </Routes>
+          :
+          <>
+          {showHead && <Link to={'/'}><Header title="Extrapolation" pic='/extrapolation.png' /></Link>}
+          <Routes>
+            <Route index path="/" element={<Home />} />
+            <Route path='/plug/grade/:grade' element={<Plug />} />
+            <Route path="/authenticate" element={<Login login={true} />} />
+            <Route path="/register" element={<Login login={false} />} />
+            <Route path='/profile' element={<Profile />} />
+            <Route path='/profile/:id' element={<Profile />} />
+            <Route path='/profile/edit' element={<EditProfile />} />
+            <Route path="/upload/detail/:id" element={<Detail />} />
+            <Route path="/upload" element={<Post/>} />
+            <Route path="/upload/edit/:id" element={<Edit/>} />
+            <Route path="/search" element={<Search/>} />
+            <Route path="/logout" element={<Logout/>} />
+          </Routes>
+          </>
+      }
       {/* <Footer /> */}
     </>
   )
