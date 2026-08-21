@@ -44,6 +44,13 @@ app.use('/404', (req, res, next) => {
   })
 })
 
+app.get('/', (req, res) => {
+  res.status(200).json({
+    message: "Welcome to the ExtraPolation bruh.",
+    developer: "Obviously it is the Devman"
+  })
+})
+
 async function startServer() {
   try {
     await dataSource.initialize()
