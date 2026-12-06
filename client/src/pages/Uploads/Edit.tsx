@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, FileText, ExternalLink, Trash2, Save, Loader
 import { useAuth } from '../../context/AuthContext';
 import type { Upload } from '../../config/types';
 import api from '../../config/api';
+import { uploadFilesToR2 } from '../../config/functions';
 
 const Edit: React.FC = () => {
     const { id } = useParams<{ id: string }>();
@@ -112,40 +113,33 @@ const Edit: React.FC = () => {
         setNewFiles(prev => prev.filter((_, i) => i !== index));
     };
 
-    const handleFormSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (isSaving) return;
+  const handleFormSubmit = async (e: React.FormEvent) => {
+      e.preventDefault();
+      if (isSaving) return;
 
-        setIsSaving(true);
-        setErrorMsg(null);
+      setIsSaving(true);
+      setErrorMsg(null);
 
-        try {
-            const formData = new FormData();
-            formData.append('title', title);
-            formData.append('grade', grade);
-            formData.append('math', math);
+      try {
+        // 1. Upload any newly added files directly to Cloudflare R2
+        const newDocumentUrls = await uploadFilesToR2(newFiles);
 
-            deletedDocUrls.forEach(url => {
-                formData.append('toDelete', url);
-            });
+        // 2. Send JSON payload to Express
+        await api.put(`/papers/${upload.id}`, {
+          title,
+          grade,
+          math,
+          toDelete: deletedDocUrls,
+          documents: newDocumentUrls,
+        });
 
-            newFiles.forEach(file => {
-                formData.append('documents', file);
-            });
-
-            await api.put(`/papers/${upload.id}`, formData, {
-                headers: {
-                    'Content-Type': 'multipart/form-data',
-                },
-            });
-
-            navigate(`/upload/detail/${upload.id}`);
-        } catch (error: any) {
-            console.error("Failed to update upload:", error);
-            setErrorMsg(error.response?.data?.message || "Failed to update the upload. Please try again.");
-        } finally {
-            setIsSaving(false);
-        }
+        navigate(`/upload/detail/${upload.id}`);
+      } catch (error: any) {
+        console.error("Failed to update upload:", error);
+        setErrorMsg(error.response?.data?.message || "Failed to update the upload. Please try again.");
+      } finally {
+        setIsSaving(false);
+      }
     };
 
     const deleteUpload = async() => {

@@ -26,3 +26,17 @@ export interface Upload {
     documents: Document[],
     user?: User
 }
+
+export interface PresignResponse {
+  success: boolean;
+  uploadUrl: string;
+  publicUrl: string;
+  key: string;
+}
+
+export interface CreatePaperPayload {
+  title: string;
+  grade: string;
+  math: string;
+  files: File[];
+}

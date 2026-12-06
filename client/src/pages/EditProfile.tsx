@@ -6,6 +6,7 @@ import { Loader2 } from "lucide-react";
 import api from "../config/api";
 import { useAuth } from "../context/AuthContext";
 import type { User } from "../config/types";
+import { uploadFilesToR2 } from "../config/functions";
 
 function EditProfile() {
   const navigate = useNavigate();
@@ -72,47 +73,54 @@ function EditProfile() {
   };
 
   const handleProfileSubmit = async (e: SyntheticEvent) => {
-    e.preventDefault();
-    if (!authUser?.id) return;
+  e.preventDefault();
+  if (!authUser?.id) return;
 
-    setIsSubmitting(true);
-    setErrorMessage("");
-    setSuccessMessage("");
+  setIsSubmitting(true);
+  setErrorMessage("");
+  setSuccessMessage("");
 
-    try {
-      const data = new FormData();
-      if (formData.username) data.append("username", formData.username);
-      // if (formData.email) data.append("email", formData.email);
-      if (formData.bio !== undefined) data.append("bio", formData.bio);
-      if (formData.userType) data.append("userType", formData.userType);
-      
-      if (selectedFile) {
-        data.append("profilePicture", selectedFile); 
+  try {
+    let profilePictureUrl: string | undefined;
+
+    if (selectedFile) {
+      if (!selectedFile.type.toLowerCase().includes("image")) {
+        setErrorMessage("Profile picture should be a picture!");
+        setIsSubmitting(false);
+        return;
       }
 
-      const response = await api.put(`/users/`, data, {
-        headers: {
-          "Content-Type": "multipart/form-data",
-        },
-      });
-
-      const updatedUser = response.data.user || response.data;
-      
-      if (setAuthUser) {
-        setAuthUser(updatedUser);
-      }
-
-      setSuccessMessage("Profile updated successfully!");
-      setTimeout(() => {
-        navigate("/profile");
-      }, 1500);
-    } catch (err: any) {
-      console.error("Failed to update profile", err);
-      setErrorMessage(err.response?.data?.message || "Failed to update profile.");
-    } finally {
-      setIsSubmitting(false);
+      const [uploadedUrl] = await uploadFilesToR2([selectedFile]);
+      profilePictureUrl = uploadedUrl;
     }
-  };
+
+    const payload: Record<string, any> = {};
+    if (formData.username) payload.username = formData.username;
+    // if (formData.email) payload.email = formData.email;
+    if (formData.bio !== undefined) payload.bio = formData.bio;
+    if (formData.userType) payload.userType = formData.userType;
+    if (profilePictureUrl) payload.profilePicture = profilePictureUrl;
+
+    const response = await api.put(`/users/`, payload);
+
+    const updatedUser = response.data.user || response.data;
+
+    if (setAuthUser) {
+      setAuthUser(updatedUser);
+    }
+
+    setSuccessMessage("Profile updated successfully!");
+    setTimeout(() => {
+      navigate("/profile");
+    }, 1500);
+  } catch (err: any) {
+    console.error("Failed to update profile", err);
+    setErrorMessage(err.response?.data?.message || "Failed to update profile.");
+  } finally {
+    setIsSubmitting(false);
+  }
+};
+
 
   const handlePasswordSubmit = async (e: SyntheticEvent) => {
     e.preventDefault();

@@ -89,7 +89,7 @@ const Post: React.FC = () => {
         if (isUploading) return;
 
         if (files.length === 0) {
-            setErrorMsg('Please provide at least one document to upload.');
+            setErrorMsg('Please provide at least one file/resource to upload.');
             return;
         }
 
@@ -98,19 +98,11 @@ const Post: React.FC = () => {
         setSuccessMsg(null);
 
         try {
-            const formData = new FormData();
-            formData.append('title', title);
-            formData.append('grade', grade);
-            formData.append('math', math);
-
-            files.forEach((f) => {
-                formData.append('documents', f.file);
-            });
-
-            await api.post('/papers', formData, {
-                headers: {
-                    'Content-Type': 'multipart/form-data',
-                },
+            await upload({
+              title,
+              grade,
+              math,
+              files: files.map((f) => f.file),
             });
 
             // Reset form fields after successful upload
@@ -120,14 +112,17 @@ const Post: React.FC = () => {
             files.forEach((f) => URL.revokeObjectURL(f.previewUrl));
             setFiles([]);
             setSuccessMsg('Paper uploaded successfully!');
-            navigate('/profile')
-        } catch (error: any) {
+            navigate('/profile');
+          } catch (error: any) {
             console.error('Failed to upload paper:', error);
-            setErrorMsg(error.response?.data?.message || 'Failed to complete the upload. Please try again.');
-        } finally {
-            setIsUploading(false);
-        }
-    };
+            setErrorMsg(
+                error.response?.data?.message || 'Failed to complete the upload. Please try again.'
+            );
+            } finally {
+                setIsUploading(false);
+            }
+        };
+
 
     // Return null while redirecting unauthenticated users
     if (!user) return null;

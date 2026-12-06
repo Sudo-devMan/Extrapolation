@@ -1,5 +1,7 @@
 import api from "./api";
-import type { Upload } from "./types";
+import type { CreatePaperPayload } from "./types";
+import axios from 'axios';
+
 
 export async function fetchUploads(grade: number | string | undefined) {
     try {
@@ -27,17 +29,95 @@ export async function fetchUpload(id: number | string | undefined) {
     }
 }
 
-export async function upload(data: Upload) {
-    try {
-        const res = await api.post('/papers', data)
-        if (res.status === 201) {
-            return res.data
-        }
-    } catch (err) {
-        console.error(err)
-        return Promise.reject(err)
-    }
+
+export async function uploadFilesToR2(
+  files: File[],
+  onProgress?: (percent: number) => void
+): Promise<string[]> {
+  if (files.length === 0) return [];
+
+  const totalBytes = files.reduce((sum, file) => sum + file.size, 0);
+  const loadedPerFile = new Array(files.length).fill(0);
+
+  return Promise.all(
+    files.map(async (file, index) => {
+      // 1. Get presigned URL from Express
+      const presignRes = await api.post('/uploads/presign', {
+        fileName: file.name,
+        fileType: file.type,
+      });
+      const { uploadUrl, publicUrl } = presignRes.data;
+
+      // 2. PUT file directly to R2
+      await axios.put(uploadUrl, file, {
+        headers: { 'Content-Type': file.type },
+        onUploadProgress: (progressEvent) => {
+          if (onProgress && totalBytes > 0) {
+            loadedPerFile[index] = progressEvent.loaded;
+            const totalLoaded = loadedPerFile.reduce((a, b) => a + b, 0);
+            onProgress(Math.min(100, Math.round((totalLoaded * 100) / totalBytes)));
+          }
+        },
+      });
+
+      return publicUrl as string;
+    })
+  );
 }
+
+
+export async function upload(
+  data: CreatePaperPayload,
+  onProgress?: (percent: number) => void
+) {
+  try {
+    const { title, grade, math, files } = data;
+    const totalBytes = files.reduce((sum, file) => sum + file.size, 0);
+    const loadedPerFile = new Array(files.length).fill(0);
+
+    
+    const documentUrls = await Promise.all(
+      files.map(async (file, index) => {
+        
+        const presignRes = await api.post('/uploads/presign', {
+          fileName: file.name,
+          fileType: file.type,
+        });
+        const { uploadUrl, publicUrl } = presignRes.data;
+
+        
+        await axios.put(uploadUrl, file, {
+          headers: { 'Content-Type': file.type },
+          onUploadProgress: (progressEvent) => {
+            if (onProgress && totalBytes > 0) {
+              loadedPerFile[index] = progressEvent.loaded;
+              const totalLoaded = loadedPerFile.reduce((a, b) => a + b, 0);
+              onProgress(Math.min(100, Math.round((totalLoaded * 100) / totalBytes)));
+            }
+          },
+        });
+
+        return publicUrl as string;
+      })
+    );
+
+    
+    const res = await api.post('/papers', {
+      title,
+      grade,
+      math,
+      documents: documentUrls, 
+    });
+
+    if (res.status === 201) {
+      return res.data;
+    }
+  } catch (err) {
+    console.error(err);
+    return Promise.reject(err);
+  }
+}
+
 
 export async function searchPaper(query: string) {
     try {
