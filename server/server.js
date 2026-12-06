@@ -52,7 +52,7 @@ app.get('/', (req, res) => {
   })
 })
 
-app.post('/api/uploads/presign', getUploadUrl)
+app.post('/uploads/presign', getUploadUrl)
 
 async function startServer() {
   try {
