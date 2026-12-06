@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, FileText, ExternalLink, Trash2, Upload as UploadIcon, Loader2, AlertCircle, Plus } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import api from '../../config/api';
+import { upload } from '../../config/functions';
 
 interface LocalFile {
     id: string;
