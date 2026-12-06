@@ -14,11 +14,12 @@ const isProduction = process.env.NODE_ENV === "production";
 //   return `${process.env.APP_URL}/${file.filename}`;
 // };
 
-export const getFileUrl = (req, file) => {
+export const getFileUrl = (file) => {
   if (isProduction) {
-    return `${process.env.R2_PUBLIC_URL}/${file.location}`;
+    return `${process.env.R2_PUBLIC_URL}/${file.key}`;
   }
-  return `${req.protocol}://${req.get('host')}/uploads/${file.filename}`;
+
+  return `${process.env.APP_URL}/${file.filename}`;
 };
 
 export const deleteFile = async (url) => {
