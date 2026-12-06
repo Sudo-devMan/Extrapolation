@@ -9,6 +9,7 @@ import users from './routes/users.route.js'
 import { dataSource } from './data-source.js'
 import { isAuthenticated } from './middleware/auth.middleware.js'
 import dotenv from 'dotenv'
+import { getUploadUrl } from './config/helpers.js'
 
 dotenv.config()
 
@@ -50,6 +51,8 @@ app.get('/', (req, res) => {
     developer: "Obviously it is the Devman"
   })
 })
+
+app.post('/api/uploads/presign', getUploadUrl)
 
 async function startServer() {
   try {

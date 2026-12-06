@@ -12,7 +12,7 @@ import {
   searchPaper
 } from '../controllers/papers.controller.js'
 import { isAuthenticated } from '../middleware/auth.middleware.js'
-import { upload } from '../config/multer.config.js'
+// import { upload } from '../config/multer.config.js'
 
 const r = Router();
 
@@ -26,7 +26,7 @@ r.get("/:id", onePaper);
 r.use(isAuthenticated);
 
 r.delete("/:id", deletePaper);
-r.use(upload.array("documents"));
+// r.use(upload.array("documents"));
 r.post("/", uploadPaper);
 r.put("/:id", editPaper);
 

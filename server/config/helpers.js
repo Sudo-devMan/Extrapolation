@@ -1,8 +1,10 @@
 
 import { unlink } from "fs/promises";
 import path from "path";
-import { DeleteObjectCommand } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { s3 } from "./s3.js";
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+
 
 const isProduction = process.env.NODE_ENV === "production";
 
@@ -45,5 +47,36 @@ export const deleteFile = async (url) => {
   } catch (err) {
     console.error(err);
     return false;
+  }
+};
+
+export const getUploadUrl = async (req, res) => {
+  try {
+    const { fileName, fileType } = req.body;
+
+    if (!fileName || !fileType) {
+      return res.status(400).json({ success: false, message: 'fileName and fileType are required' });
+    }
+
+    const uName = `${String(Date.now()).slice(-3)}-${fileName.replace(/\s+/g, '_')}`;
+
+    const command = new PutObjectCommand({
+      Bucket: process.env.R2_BUCKET_NAME,
+      Key: uName,
+      ContentType: fileType,
+    });
+
+    const uploadUrl = await getSignedUrl(s3, command, { expiresIn: 300 });
+    const publicUrl = `${process.env.R2_PUBLIC_URL}/${uName}`;
+
+    return res.status(200).json({
+      success: true,
+      uploadUrl,
+      publicUrl,
+      key: uName,
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ success: false, message: 'Failed to generate upload URL' });
   }
 };

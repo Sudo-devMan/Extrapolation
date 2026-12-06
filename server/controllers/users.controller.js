@@ -28,44 +28,42 @@ export const user = async(req, res) => {
   }
 }
 
-export const editUser = async(req, res) => {
-  let profilePicture = undefined
-
-  const { email, username, bio, userType } = req.body
+export const editUser = async (req, res) => {
+  const { email, username, bio, userType, profilePicture } = req.body;
 
   try {
-    const user = await userRepo.findOneBy({ email: req.user.email })
-    if (!user) return res.status(404).json({ success: false, message: 'User does not exist' })
+    const user = await userRepo.findOneBy({ email: req.user.email });
+    if (!user) return res.status(404).json({ success: false, message: 'User does not exist' });
 
-    if (req.file) {
-      if (!req.file.mimetype.toLowerCase().includes('image')) {
-        return res.status(400).json({success: false, message: 'Profile picture should be a picture!' })
+    if (profilePicture) {
+      if (!profilePicture.startsWith(process.env.R2_PUBLIC_URL)) {
+        return res.status(400).json({ success: false, message: 'Invalid profile picture URL' });
       }
 
       if (user.profilePicture && !user.profilePicture.includes('default.png')) {
-        await deleteFile(user.profilePicture)
+        await deleteFile(user.profilePicture);
       }
 
-      profilePicture = getFileUrl(req.file)
+      user.profilePicture = profilePicture;
     }
 
-    if (email) { user.email = email }
-    if (username) { user.username = username }
-    if (profilePicture) { user.profilePicture = profilePicture }
-    if (bio) { user.bio = bio }
-    if (userType) { user.userType = userType }
+    if (email) { user.email = email; }
+    if (username) { user.username = username; }
+    if (bio !== undefined) { user.bio = bio; }
+    if (userType) { user.userType = userType; }
 
-    await userRepo.save(user)
+    await userRepo.save(user);
 
-    return res.status(200).json({success: true, message: 'User updated successfully!', user })
+    return res.status(200).json({ success: true, message: 'User updated successfully!', user });
   } catch (err) {
-    console.error(err)
+    console.error(err);
     if (err.message.includes('userType')) {
-      err.message = 'User type can be either Teacher or Student and not '.concat(userType)
+      err.message = 'User type can be either Teacher or Student and not '.concat(userType);
     }
-    res.status(500).json({ success: false, message: err.message })
+    res.status(500).json({ success: false, message: err.message });
   }
-}
+};
+
 
 export const deleteUser = async(req, res) => {
   const { email } = req.user

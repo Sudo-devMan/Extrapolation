@@ -8,7 +8,7 @@ const router = Router()
 
 router.get('/', users)
 router.get('/:userId', user)
-router.use(isAuthenticated, upload.single('profilePicture'))
+router.use(isAuthenticated)
 router.route('/').put(editUser).post(deleteUser)
 
 export default router;
