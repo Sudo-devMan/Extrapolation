@@ -28,7 +28,7 @@ export const deleteFile = async (url) => {
 
       await s3.send(
         new DeleteObjectCommand({
-          Bucket: process.env.AWS_BUCKET,
+          Bucket: process.env.R2_BUCKET_NAME,
           Key: key,
         })
       );
