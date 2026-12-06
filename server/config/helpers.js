@@ -16,7 +16,7 @@ const isProduction = process.env.NODE_ENV === "production";
 
 export const getFileUrl = (req, file) => {
   if (isProduction) {
-    return `${process.env.R2_PUBLIC_URL}/${file.key}`;
+    return `${process.env.R2_PUBLIC_URL}/${file.location}`;
   }
   return `${req.protocol}://${req.get('host')}/uploads/${file.filename}`;
 };
